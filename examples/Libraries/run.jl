@@ -4,7 +4,7 @@
 using OM
 
 ex(file::String)::String = joinpath(@__DIR__, file)
-valuesOf(sol, name::String)::Vector{Float64} = OM.OMBackend.getVariableValues(sol, name)
+valuesOf(sol, name::String)::Vector{Float64} = OM.OMBackend.variableValues(sol, name)
 
 """
 Print one example's result: what was simulated, the value shown and the value expected.

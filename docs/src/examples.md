@@ -43,7 +43,7 @@ plot(sol.t, h; xlabel = "time [s]", ylabel = "height [m]", label = "h")
 ![BouncingBall height](assets/examples/bouncingball.png)
 
 Each bounce reaches ``e^2`` of the previous height (0.64 m after the first).
-`getVariableValues` takes Modelica names (`"h"`, `"J1.w"`).
+`variableValues` takes Modelica names (`"h"`, `"J1.w"`).
 
 ## Look at the flat model
 
