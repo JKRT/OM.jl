@@ -1,13 +1,13 @@
 #!/usr/bin/env julia
 
-# Developer install: prepare this checkout and its local subpackages.
-# This script expects submodules to be present:
-#   git submodule update --init --recursive
+# Developer install: prepare this checkout with its sibling packages from the
+# submodules (the [sources] of dev/Project.toml, a member of the workspace of
+# Project.toml). This script expects the submodules to be present:
+#   git submodule update --init
 
 import Pkg
 
 const REPO_ROOT = @__DIR__
-const OPENMODELICA_REGISTRY_URL = "https://github.com/OpenModelica/OpenModelicaRegistry.git"
 
 const REQUIRED_SUBMODULES = [
   "ImmutableList.jl",
@@ -44,7 +44,7 @@ function check_submodules()
 
   if !isempty(missing)
     error("Missing submodule checkouts: $(join(missing, ", ")). " *
-          "Run `git submodule update --init --recursive` from $(REPO_ROOT).")
+          "Run `git submodule update --init` from $(REPO_ROOT).")
   end
   return nothing
 end
@@ -53,13 +53,14 @@ function install_dev()
   check_submodules()
 
   add_registry_if_needed("General", "General")
-  add_registry_if_needed(Pkg.RegistrySpec(url = OPENMODELICA_REGISTRY_URL),
-                         "OpenModelicaRegistry")
 
   @info "Activating OM.jl checkout" project = REPO_ROOT
   Pkg.activate(REPO_ROOT)
 
-  @info "Instantiating local OM.jl environment"
+  #= Resolve, not only instantiate: instantiate without a manifest does not apply the
+     workspace member's [sources] (Julia 1.13.4), so the siblings would come from General. =#
+  @info "Resolving the OM.jl workspace (siblings from the submodules)"
+  Pkg.resolve()
   Pkg.instantiate()
 
   @info "Precompiling OM.jl checkout"

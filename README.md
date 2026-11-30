@@ -72,45 +72,19 @@ OM.libraries()
 ## Developer instructions
 ---
 
-Fetch all submodules:
+The packages OM.jl uses (OMFrontend, OMBackend, OpenModelicaParser, MetaModelica,
+ImmutableList, OMRuntimeExternalC) are in the General registry. To work on them, check
+out the submodules and resolve the checkout's workspace: `dev/Project.toml` points
+`julia --project=.` at the submodules.
 
 ```
-git submodule update --init --recursive
+git submodule update --init
+julia install_dev.jl
 ```
 
-Make sure that all submodules are on master
-
-```
-git submodule foreach "git checkout master && git pull"
-```
-
-## Install manually be developing the subpackages
-
-  - Go to ImmutableList.jl
-  - Dev it using the Julia package manager
-  - Go to MetaModelica.jl
-  - Dev it using the Julia package manager
-
-## Core modules
-    - Develop OpenModelicaParser.jl
-    - Develop OMFrontend.jl
-    - Develop OMBackend.jl
-    - Develop the OM package
-
-(Since this is currently work in progress expect some warnings)
-
-## Adding the OpenModelicRegistry
-To work with the package manager and manage dependencies of these packages
-you also need to add the OpenModelicaRegistry.
-To do this issue:
-```
-registry add https://github.com/OpenModelica/OpenModelicaRegistry.git
-```
-This will add this additional registry.
-
-On Julia 1.13.0 and 1.13.1 the package manager cannot update a registry it added
-by URL, so new versions are not seen. Remove and add it again to update it:
-`registry rm OpenModelica`, then the `registry add` above.
+`install_dev.jl` runs `Pkg.resolve()`: `Pkg.instantiate()` alone, without a manifest,
+takes the packages from General. The submodules follow master with
+`git submodule update --remote`.
 
 ## TL;DR
 ```julia

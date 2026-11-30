@@ -27,6 +27,10 @@
 #   SIBLINGS_OWNER        owner of the sibling repositories (default OpenModelica)
 #   GIT_BASE_URL          default https://github.com; a local directory tree
 #                         <base>/<owner>/<repo> also works, for dry runs
+#   MATCHING_ONLY         1: clone a package only from the change's own branch
+#                         (<PR head branch> or <PUSH_HEAD>), no line or master;
+#                         without one it is skipped (OM.jl's own CI: the
+#                         siblings not cloned come from the General registry)
 set -euo pipefail
 
 dest=$1; shift
@@ -87,8 +91,15 @@ for pkg in "$@"; do
     [ -n "$fork" ] && [ "$fork" != "${repo%%/*}" ] && candidates+=("$fork/$name $head fork")
     candidates+=("$repo $head upstream")
   fi
-  [ -n "$line" ] && candidates+=("$repo $line upstream")
-  candidates+=("$repo master upstream")
+  if [ "${MATCHING_ONLY:-}" != 1 ]; then
+    [ -n "$line" ] && candidates+=("$repo $line upstream")
+    candidates+=("$repo master upstream")
+  fi
+  if [ ${#candidates[@]} = 0 ]; then
+    echo "$pkg.jl: not cloned (no branch of the change)"
+    summary+="| $pkg.jl | General registry | | |"$'\n'
+    continue
+  fi
 
   from=""; ref=""
   for c in "${candidates[@]}"; do
@@ -102,6 +113,11 @@ for pkg in "$@"; do
       echo "::error::cannot query $crepo (branch $cref)"; exit 1
     fi
   done
+  if [ -z "$from" ] && [ "${MATCHING_ONLY:-}" = 1 ]; then
+    echo "$pkg.jl: not cloned (no branch $head)"
+    summary+="| $pkg.jl | General registry | | |"$'\n'
+    continue
+  fi
   [ -n "$from" ] || { echo "::error::no branch found for $pkg in $repo"; exit 1; }
   target="$dest/$pkg.jl"
   if [ -d "$target" ] && [ -n "$(ls -A "$target" 2>/dev/null)" ]; then

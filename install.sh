@@ -1,9 +1,9 @@
 #!/usr/bin/env sh
 # Install OM.jl into Julia's default environment.
 #
-# OM itself is not in a registry: OM.jl carries its sibling packages as git
-# submodules ([sources] in Project.toml). So clone OM.jl with those submodules
-# and develop the checkout; `import OM` then works in any Julia session.
+# OM itself is not in a registry: clone OM.jl and develop the checkout; `import OM`
+# then works in any Julia session. Its packages (OMFrontend, OMBackend, ...) come
+# from the General registry; the submodules are for work in the checkout.
 #
 #   OM_JL_DIR  where the checkout goes (default ~/.julia/dev/OM); an existing
 #              checkout there is updated
@@ -22,10 +22,6 @@ done
 OM_JL_DIR=${OM_JL_DIR:-"$HOME/.julia/dev/OM"}
 OM_JL_URL=${OM_JL_URL:-https://github.com/JKRT/OM.jl.git}
 
-# The package submodules ([sources]); OMLibraryTesting is only for the tests.
-PACKAGES="ImmutableList.jl MetaModelica.jl OpenModelicaParser.jl OMFrontend.jl
-OMBackend.jl OMRuntimeExternalC.jl"
-
 if [ -d "$OM_JL_DIR/.git" ] || [ -f "$OM_JL_DIR/.git" ]; then
   echo "Updating the OM.jl checkout in $OM_JL_DIR..."
   git -C "$OM_JL_DIR" fetch --quiet origin
@@ -43,16 +39,12 @@ else
     git -C "$OM_JL_DIR" checkout --quiet FETCH_HEAD
   fi
 fi
-# shellcheck disable=SC2086 # PACKAGES is a list of paths
-git -C "$OM_JL_DIR" submodule update --init --quiet -- $PACKAGES
 
 echo "Installing OM.jl into Julia's default environment..."
 
 # Nothing is built: OMRuntimeExternalC's library is an artifact, installed by Pkg.
 OM_JL_DIR="$OM_JL_DIR" julia --startup-file=no -e '
 import Pkg
-
-const OPENMODELICA_REGISTRY_URL = "https://github.com/OpenModelica/OpenModelicaRegistry.git"
 
 function add_registry_if_needed(spec, name::AbstractString)
   try
@@ -71,10 +63,17 @@ end
 
 Pkg.activate()
 add_registry_if_needed("General", "General")
-add_registry_if_needed(Pkg.RegistrySpec(url = OPENMODELICA_REGISTRY_URL),
-                       "OpenModelicaRegistry")
 
 Pkg.develop(path = ENV["OM_JL_DIR"])
+# An install made before the siblings came from General tracks them at the
+# submodules of the checkout: resolve again, without keeping versions, to take them from General.
+dir = realpath(ENV["OM_JL_DIR"])
+stale = [d.name for d in values(Pkg.dependencies())
+         if d.is_tracking_path && d.name != "OM" && startswith(realpath(d.source), dir)]
+if !isempty(stale)
+  @info "Siblings at the submodules of an earlier install, now from General" stale
+  Pkg.develop(path = ENV["OM_JL_DIR"]; preserve = Pkg.PRESERVE_NONE)
+end
 Pkg.precompile()
 '
 

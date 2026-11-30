@@ -8,7 +8,10 @@ name: OM.jl integration
 #    change (.github/actions/checkout-siblings: a PR's feature branch if it
 #    exists in that repository, else the PR base branch or `line`, e.g. 1.13,
 #    else master; after a merge the merged PR's branch first), in the layout of
-#    OM.jl's submodules, with the package under test in its place.
+#    OM.jl's submodules, with the package under test in its place. With
+#    `siblings: matching` (OM.jl's own CI) only the siblings that have the
+#    change's branch, and OMLibraryTesting for the test references; the others
+#    come from the General registry.
 # 2. Set up and precompile OM.jl (ci/setup.jl).
 # 3. Run the package's own tests against the checked-out siblings
 #    (ci/test-package.jl), then OM.jl's test suite (test/runtests.jl), also
@@ -54,6 +57,15 @@ on:
         required: false
         type: string
         default: ""
+      siblings:
+        description: >
+          all: check out every sibling package (the integration runs of the
+          packages). matching: only the siblings that have the change's branch
+          and OMLibraryTesting; the others from the General registry (OM.jl's
+          own CI, package OM only)
+        required: false
+        type: string
+        default: all
       coverage:
         description: >
           Measure the coverage of OM.jl/src in OM.jl's tests and upload each
@@ -98,11 +110,32 @@ jobs:
       # OM.jl's own runs use the action of the checked-out change, so a pull
       # request that changes it tests it; the other packages use master's.
       - name: Check out the other packages (OM.jl's action under test)
-        if: inputs.package == 'OM'
+        if: inputs.package == 'OM' && inputs.siblings != 'matching'
         uses: ./OM.jl/.github/actions/checkout-siblings
         with:
           path: OM.jl
           exclude: ${{ inputs.package }}
+          om-repository: ${{ inputs.om-repository }}
+          line: ${{ inputs.line }}
+
+      # OM.jl's own CI: OMLibraryTesting for the reference results of the tests
+      # (test/testUtils.jl), not as a package.
+      - name: Check out OMLibraryTesting (test references)
+        if: inputs.package == 'OM' && inputs.siblings == 'matching'
+        uses: ./OM.jl/.github/actions/checkout-siblings
+        with:
+          path: OM.jl
+          packages: OMLibraryTesting
+          om-repository: ${{ inputs.om-repository }}
+          line: ${{ inputs.line }}
+
+      - name: Check out the siblings of a coordinated change
+        if: inputs.package == 'OM' && inputs.siblings == 'matching'
+        uses: ./OM.jl/.github/actions/checkout-siblings
+        with:
+          path: OM.jl
+          exclude: OM OMLibraryTesting
+          matching-only: "true"
           om-repository: ${{ inputs.om-repository }}
           line: ${{ inputs.line }}
 

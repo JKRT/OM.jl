@@ -35,6 +35,13 @@ inputs:
       pushed branch; for a package that has one branch for all lines (OpenModelicaParser)
     required: false
     default: ""
+  matching-only:
+    description: >
+      "true": clone a package only from the change's own branch (PR head or the
+      merged PR's branch), else skip it (OM.jl's own CI takes it from the
+      General registry)
+    required: false
+    default: "false"
   token:
     description: Token to look up the pull request a pushed commit was merged from
     required: false
@@ -76,6 +83,7 @@ runs:
         DEST: ${{ inputs.path }}
         PACKAGES: ${{ inputs.packages }}
         EXCLUDE: ${{ inputs.exclude }}
+        MATCHING_ONLY: ${{ inputs.matching-only == 'true' && '1' || '' }}
       run: |
         all="ImmutableList MetaModelica OMBackend OMFrontend OMLibraryTesting OpenModelicaParser OMRuntimeExternalC"
         [ "$PACKAGES" = all ] && PACKAGES=$all

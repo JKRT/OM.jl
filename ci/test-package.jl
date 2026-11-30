@@ -35,9 +35,11 @@ if haskey(TOML.parsefile(joinpath(DIR, "Project.toml")), "sources")
   Pkg.test(; julia_args = JULIA_ARGS)
 else
   Pkg.activate(; temp = true)
-  # The siblings OM.jl develops (the [sources] of its Project.toml) and the package under test.
-  siblings = unique!(push!(String[String(src["path"]) for src in values(TOML.parsefile(joinpath(ROOT, "Project.toml"))["sources"])],
-                           "$PKG.jl"))
-  Pkg.develop([Pkg.PackageSpec(path = joinpath(ROOT, d)) for d in siblings])
+  # The siblings checked out (the [sources] of dev/Project.toml that ci/setup.jl kept) and the package under test.
+  devDir = joinpath(ROOT, "dev")
+  siblings = unique!(push!(String[normpath(joinpath(devDir, src["path"]))
+                                  for src in values(get(TOML.parsefile(joinpath(devDir, "Project.toml")), "sources", Dict()))],
+                           normpath(joinpath(ROOT, "$PKG.jl"))))
+  Pkg.develop([Pkg.PackageSpec(path = d) for d in siblings])
   Pkg.test(PKG; julia_args = JULIA_ARGS)
 end

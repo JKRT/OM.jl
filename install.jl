@@ -1,9 +1,9 @@
 #!/usr/bin/env julia
 
-# Regular user install from this checkout: OM is not in a registry (its sibling
-# packages are submodules of this repository, see [sources] in Project.toml), so
-# develop this checkout into Julia's default environment; `import OM` then works
-# in any Julia session. Without a checkout, use install.sh (it clones one).
+# Regular user install from this checkout: OM is not in a registry, so develop
+# this checkout into Julia's default environment; `import OM` then works in any
+# Julia session. Its packages (OMFrontend, OMBackend, ...) come from the General
+# registry, not from the submodules. Without a checkout, use install.sh (it clones one).
 # For working in this checkout's own environment, use install_dev.jl instead.
 # Run as `julia install.jl`. Nothing is built: OMRuntimeExternalC's library is
 # an artifact, installed by Pkg.
@@ -11,13 +11,6 @@
 import Pkg
 
 const REPO_ROOT = @__DIR__
-const OPENMODELICA_REGISTRY_URL = "https://github.com/OpenModelica/OpenModelicaRegistry.git"
-
-#= The package submodules ([sources]); OMLibraryTesting is only for the tests. =#
-const PACKAGES = ["ImmutableList.jl", "MetaModelica.jl",
-                  "OpenModelicaParser.jl",
-                  "OMFrontend.jl", "OMBackend.jl", "OMRuntimeExternalC.jl"]
-
 function add_registry_if_needed(spec, name::AbstractString)
   try
     Pkg.Registry.add(spec)
@@ -34,18 +27,21 @@ function add_registry_if_needed(spec, name::AbstractString)
 end
 
 function install()
-  @info "Checking out the package submodules"
-  run(`git -C $(REPO_ROOT) submodule update --init -- $(PACKAGES)`)
-
   @info "Activating Julia default environment"
   Pkg.activate()
 
   add_registry_if_needed("General", "General")
-  add_registry_if_needed(Pkg.RegistrySpec(url = OPENMODELICA_REGISTRY_URL),
-                         "OpenModelicaRegistry")
 
   @info "Developing OM from this checkout" path = REPO_ROOT
   Pkg.develop(path = REPO_ROOT)
+  #= An install made before the siblings came from General tracks them at the
+     submodules of this checkout: resolve again, without keeping versions, to take them from General. =#
+  stale = [d.name for d in values(Pkg.dependencies())
+           if d.is_tracking_path && d.name != "OM" && startswith(realpath(d.source), realpath(REPO_ROOT))]
+  if !isempty(stale)
+    @info "Siblings at the submodules of an earlier install, now from General" stale
+    Pkg.develop(path = REPO_ROOT; preserve = Pkg.PRESERVE_NONE)
+  end
 
   @info "Precompiling active environment"
   Pkg.precompile()
