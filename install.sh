@@ -66,13 +66,15 @@ add_registry_if_needed("General", "General")
 
 Pkg.develop(path = ENV["OM_JL_DIR"])
 # An install made before the siblings came from General tracks them at the
-# submodules of the checkout: resolve again, without keeping versions, to take them from General.
+# submodules of the checkout (<OM_JL_DIR>/<name>.jl): resolve again, keeping the
+# versions of the packages the environment adds itself (PRESERVE_DIRECT), to take them from General.
+const SIBLINGS = ["ImmutableList", "MetaModelica", "OMBackend", "OMFrontend", "OMRuntimeExternalC", "OpenModelicaParser"]
 dir = realpath(ENV["OM_JL_DIR"])
 stale = [d.name for d in values(Pkg.dependencies())
-         if d.is_tracking_path && d.name != "OM" && startswith(realpath(d.source), dir)]
+         if d.is_tracking_path && d.name in SIBLINGS && isdir(d.source) && dirname(realpath(d.source)) == dir]
 if !isempty(stale)
   @info "Siblings at the submodules of an earlier install, now from General" stale
-  Pkg.develop(path = ENV["OM_JL_DIR"]; preserve = Pkg.PRESERVE_NONE)
+  Pkg.develop(path = ENV["OM_JL_DIR"]; preserve = Pkg.PRESERVE_DIRECT)
 end
 Pkg.precompile()
 '

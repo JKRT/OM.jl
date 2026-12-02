@@ -11,6 +11,8 @@
 import Pkg
 
 const REPO_ROOT = @__DIR__
+#= OM.jl's sibling packages: an earlier install tracked them at the submodules <REPO_ROOT>/<name>.jl. =#
+const SIBLINGS = ["ImmutableList", "MetaModelica", "OMBackend", "OMFrontend", "OMRuntimeExternalC", "OpenModelicaParser"]
 function add_registry_if_needed(spec, name::AbstractString)
   try
     Pkg.Registry.add(spec)
@@ -35,12 +37,14 @@ function install()
   @info "Developing OM from this checkout" path = REPO_ROOT
   Pkg.develop(path = REPO_ROOT)
   #= An install made before the siblings came from General tracks them at the
-     submodules of this checkout: resolve again, without keeping versions, to take them from General. =#
+     submodules of this checkout: resolve again, keeping the versions of the
+     environment's own packages only (PRESERVE_DIRECT), to take them from General. =#
   stale = [d.name for d in values(Pkg.dependencies())
-           if d.is_tracking_path && d.name != "OM" && startswith(realpath(d.source), realpath(REPO_ROOT))]
+           if d.is_tracking_path && d.name in SIBLINGS && isdir(d.source) &&
+              dirname(realpath(d.source)) == realpath(REPO_ROOT)]
   if !isempty(stale)
     @info "Siblings at the submodules of an earlier install, now from General" stale
-    Pkg.develop(path = REPO_ROOT; preserve = Pkg.PRESERVE_NONE)
+    Pkg.develop(path = REPO_ROOT; preserve = Pkg.PRESERVE_DIRECT)
   end
 
   @info "Precompiling active environment"

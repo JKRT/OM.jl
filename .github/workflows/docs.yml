@@ -56,10 +56,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # The siblings checked out (the paths ci/setup.jl kept in dev/Project.toml) also in the docs environment.
-          julia --color=yes --project=OM.jl/docs -e '
-            import Pkg, TOML
-            dev = "OM.jl/dev"
-            sources = get(TOML.parsefile(joinpath(dev, "Project.toml")), "sources", Dict())
-            isempty(sources) || Pkg.develop([Pkg.PackageSpec(path = normpath(joinpath(dev, s["path"]))) for s in values(sources)])
-            Pkg.instantiate()'
+          julia --color=yes --project=OM.jl/docs OM.jl/ci/develop-siblings.jl
+          julia --color=yes --project=OM.jl/docs -e 'import Pkg; Pkg.instantiate()'
           julia --color=yes --project=OM.jl/docs OM.jl/docs/make.jl
