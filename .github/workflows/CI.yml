@@ -49,7 +49,7 @@ jobs:
     with:
       package: OM
       siblings: matching
-      julia-versions: '["1.13"]'  # OM.jl's packages require Julia 1.13
+      julia-versions: '["1.13"]'  # OMJL's packages require Julia 1.13
       coverage: true
 
   # The groups' coverage of OM.jl/src merged: the percentage and a table per file in the job summary, the merged lcov

@@ -19,7 +19,7 @@ Please leave a star or make an issue to support the repository!
 
 ## Installation
 
-Julia 1.13 and git. OM's packages (OMFrontend, OMBackend, OpenModelicaParser, MetaModelica, ImmutableList,
+Julia 1.13 and git. OMJL's packages (OMFrontend, OMBackend, OpenModelicaParser, MetaModelica, ImmutableList,
 OMRuntimeExternalC) and all their dependencies are in Julia's General registry, the one a fresh Julia has.
 To install OMJL:
 

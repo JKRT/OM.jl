@@ -1,6 +1,6 @@
 #!/usr/bin/env julia
 
-# Small runnable examples for the public OM.jl workflow.
+# Small runnable examples for the public OMJL workflow.
 #
 # Usage:
 #   julia --project=. scripts/run.jl

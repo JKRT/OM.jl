@@ -1,6 +1,6 @@
 #!/usr/bin/env julia
 #
-# Check that Julia source files in OM.jl carry the OSMC-PL 1.8 license header
+# Check that Julia source files in OMJL carry the OSMC-PL 1.8 license header
 # and (optionally) have an up-to-date copyright year.
 #
 # Modelled on OpenModelica/.CI/scripts/check_runtime_license.py, but reduced

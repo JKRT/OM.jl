@@ -36,10 +36,14 @@ function install()
   #= An install made before the siblings came from General tracks them at the
      submodules of this checkout, which may be gone: a plain develop then fails on
      the missing path. Resolving with only the environment's own packages kept
-     (PRESERVE_DIRECT) takes the siblings from General. =#
+     (PRESERVE_DIRECT) takes the siblings from General. A missing path counts as
+     stale too (an install from another checkout, since moved or deleted).
+     Installs from 2021 and before developed the siblings directly: PRESERVE_DIRECT
+     keeps those; `] free <name>` takes them from General. =#
   roots = unique([normpath(REPO_ROOT), realpath(REPO_ROOT)])
   stale = [d.name for d in values(Pkg.dependencies())
-           if d.is_tracking_path && d.name in SIBLINGS && normpath(dirname(d.source)) in roots]
+           if d.is_tracking_path && d.name in SIBLINGS &&
+              (!ispath(d.source) || normpath(dirname(d.source)) in roots)]
   @info "Developing OMJL from this checkout" path = REPO_ROOT
   if isempty(stale)
     Pkg.develop(path = REPO_ROOT)

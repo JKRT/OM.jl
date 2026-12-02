@@ -41,12 +41,12 @@ on:
         type: boolean
         default: true
       om-tests:
-        description: Run OM.jl's test suite
+        description: Run OMJL's test suite
         required: false
         type: boolean
         default: true
       om-repository:
-        description: Repository of OM.jl
+        description: Repository of OMJL
         required: false
         type: string
         default: JKRT/OM.jl
@@ -61,16 +61,16 @@ on:
         description: >
           all: check out every sibling package (the integration runs of the
           packages). matching: only the siblings that have the change's branch
-          and OMLibraryTesting; the others from the General registry (OM.jl's
+          and OMLibraryTesting; the others from the General registry (OMJL's
           own CI, package OM only)
         required: false
         type: string
         default: all
       coverage:
         description: >
-          Measure the coverage of OM.jl/src in OM.jl's tests and upload each
+          Measure the coverage of OM.jl/src in OMJL's tests and upload each
           group's lcov file (artifact coverage-<group>) for the caller's
-          coverage job (OM.jl's CI.yml)
+          coverage job (OMJL's CI.yml)
         required: false
         type: boolean
         default: false

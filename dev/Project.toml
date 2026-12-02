@@ -1,4 +1,4 @@
-# OM.jl's sibling packages from their submodules, for work in this checkout.
+# OMJL's sibling packages from their submodules, for work in this checkout.
 #
 # A member of the workspace of ../Project.toml: `julia --project=.` in the checkout
 # resolves the siblings from these paths (Pkg.resolve() once, after

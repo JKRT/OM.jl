@@ -68,10 +68,14 @@ add_registry_if_needed("General", "General")
 # submodules of the checkout (<OM_JL_DIR>/<name>.jl), which may be gone: a plain
 # develop then fails on the missing path. Resolving with only the packages the
 # environment adds itself kept (PRESERVE_DIRECT) takes the siblings from General.
+# A missing path counts as stale too (an install from another checkout, since
+# moved or deleted). Installs from 2021 and before developed the siblings
+# directly: PRESERVE_DIRECT keeps those; `] free <name>` takes them from General.
 const SIBLINGS = ["ImmutableList", "MetaModelica", "OMBackend", "OMFrontend", "OMRuntimeExternalC", "OpenModelicaParser"]
 roots = unique([normpath(ENV["OM_JL_DIR"]), realpath(ENV["OM_JL_DIR"])])
 stale = [d.name for d in values(Pkg.dependencies())
-         if d.is_tracking_path && d.name in SIBLINGS && normpath(dirname(d.source)) in roots]
+         if d.is_tracking_path && d.name in SIBLINGS &&
+            (!ispath(d.source) || normpath(dirname(d.source)) in roots)]
 if isempty(stale)
   Pkg.develop(path = ENV["OM_JL_DIR"])
 else

@@ -17,7 +17,7 @@ The [examples showcase](examples.md#Showcase:-validated-multibody-systems)
 also includes the validated MSL `Engine1a` closed-loop mechanism and the full
 six-axis `RobotR3` system.
 
-- **[Installation](installation.md)** — how to get OMJL and its submodules set up.
+- **[Installation](installation.md)** — how to install OMJL, and a checkout for work on it.
 - **[Examples](examples.md)** — worked simulations.
 - **[Libraries](libraries.md)** — the bundled MSL versions, installed libraries, installing one from GitHub,
   your own; with examples.
