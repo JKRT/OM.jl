@@ -1,8 +1,7 @@
 # Installation
 
-OM.jl is a multi-package project: the compiler stages are separate packages
-(`OMFrontend`, `OMBackend`, `OpenModelicaParser`, …) in the General registry. `OM`
-itself is not registered: install it from its repository.
+OMJL is a multi-package project: the compiler stages are separate packages
+(`OMFrontend`, `OMBackend`, `OpenModelicaParser`, …) in the General registry.
 
 ## Requirements
 
@@ -15,7 +14,7 @@ itself is not registered: install it from its repository.
 curl -fsSL https://raw.githubusercontent.com/JKRT/OM.jl/master/install.sh | sh
 ```
 
-`install.sh` clones OM.jl into `~/.julia/dev/OM` and develops it into Julia's default
+`install.sh` clones OMJL into `~/.julia/dev/OM` and develops it into Julia's default
 environment; from a checkout, `julia install.jl` does the same. Nothing is built: the
 C library of OMRuntimeExternalC is an artifact, installed by Pkg.
 
@@ -23,11 +22,14 @@ The compiler packages are also usable on their own: `] add OMFrontend OMBackend`
 
 !!! note "The OpenModelica registry"
     The [OpenModelica registry](https://github.com/OpenModelica/OpenModelicaRegistry)
-    holds the same versions of OM.jl's packages, and the packages of the earlier
-    compiler (Absyn, SCode, DAE, ListUtil, ArrayUtil, OMParser). OM.jl does not
-    need it. Added earlier, it does no harm; `] registry rm OpenModelica` removes it.
+    holds OMJL's packages too, and the packages of the earlier compiler (Absyn,
+    SCode, DAE, ListUtil, ArrayUtil, OMParser). OMJL does not need it. It can hold
+    a version General does not have yet, which Pkg then installs;
+    `] registry rm OpenModelica` removes it.
 
 ## Work in the checkout
+
+For work on OMJL and its packages; to use OMJL, the installation above is enough.
 
 The repository carries the packages as git submodules. `dev/Project.toml`, a member
 of the workspace of `Project.toml`, points `julia --project=.` at them:
@@ -74,7 +76,7 @@ models or backend caches.
 ## Other MSL versions and third-party libraries
 
 `MSL_Version` selects the bundled MSL (3.2.3 or 4.1.0). Other versions and other
-libraries are installed ones (OM.jl's `~/OMJL/libraries`, where `installLibrary` puts a
+libraries are installed ones (OMJL's `~/OMJL/libraries`, where `installLibrary` puts a
 library cloned from its git repository, or OpenModelica's `~/.openmodelica/libraries`),
 loaded and passed by their key:
 

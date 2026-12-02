@@ -1,8 +1,9 @@
 #=
-Develop the sibling packages that ci/setup.jl kept in dev/Project.toml (the ones checked out) into the active
-environment, for an environment other than OM.jl's own that adds OM by path: docs/, OMLibraryTesting. Such an
-environment does not read the [sources] of OM.jl's workspace member dev/Project.toml, so without this it takes
-every sibling from General, also a checked-out one of a coordinated change.
+For CI, not for installing or using OMJL. Develop the sibling packages that ci/setup.jl kept in
+dev/Project.toml (the ones checked out) into the active environment, for an environment other than
+OMJL's own that adds OM by path: docs/, OMLibraryTesting. Such an environment does not read the
+[sources] of OMJL's workspace member dev/Project.toml, so without this it takes every sibling from
+General, also a checked-out one of a coordinated change.
 
 Run after ci/setup.jl as `julia --project=<environment> OM.jl/ci/develop-siblings.jl`.
 =#

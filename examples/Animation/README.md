@@ -1,6 +1,6 @@
 # Animation examples
 
-MultiBody models simulated with OM.jl and animated from the simulation results.
+MultiBody models simulated with OMJL and animated from the simulation results.
 
 | Example | Model | Animation |
 |---------|-------|-----------|

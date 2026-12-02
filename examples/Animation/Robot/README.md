@@ -2,7 +2,7 @@
 
 A 3D animation of the **Manutec r3** industrial robot
 (`Modelica.Mechanics.MultiBody.Examples.Systems.RobotR3.fullRobot`) simulated
-end-to-end with OM.jl.
+end-to-end with OMJL.
 
 ![Manutec r3 animation](robot.gif)
 

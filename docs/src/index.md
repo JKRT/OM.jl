@@ -1,6 +1,6 @@
-# OM.jl
+# OpenModelicaJL (OMJL)
 
-OM.jl is a Modelica compiler written in Julia. It takes Modelica models
+OMJL is a Modelica compiler written in Julia. It takes Modelica models
 (including the Modelica Standard Library), flattens and lowers them through a
 Julia frontend and backend, and simulates them via the
 [SciML](https://sciml.ai) / ModelingToolkit ecosystem.
@@ -17,7 +17,7 @@ The [examples showcase](examples.md#Showcase:-validated-multibody-systems)
 also includes the validated MSL `Engine1a` closed-loop mechanism and the full
 six-axis `RobotR3` system.
 
-- **[Installation](installation.md)** — how to get OM.jl and its submodules set up.
+- **[Installation](installation.md)** — how to get OMJL and its submodules set up.
 - **[Examples](examples.md)** — worked simulations.
 - **[Libraries](libraries.md)** — the bundled MSL versions, installed libraries, installing one from GitHub,
   your own; with examples.
@@ -58,9 +58,9 @@ six-axis `RobotR3` system.
 +----------------------------------------------------------------+
 ```
 
-## Citing OM.jl
+## Citing OMJL
 
-If you use OM.jl, please cite the journal paper and the thesis (BibTeX in `CITATION.bib` of the repository):
+If you use OMJL, please cite the journal paper and the thesis (BibTeX in `CITATION.bib` of the repository):
 
 - Tinnerholm, J., Pop, A., & Sjölund, M. (2022). A Modular, Extensible, and Modelica-Standard-Compliant OpenModelica
   Compiler Framework in Julia Supporting Structural Variability. *Electronics*, 11(11), 1772.

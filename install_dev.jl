@@ -54,16 +54,16 @@ function install_dev()
 
   add_registry_if_needed("General", "General")
 
-  @info "Activating OM.jl checkout" project = REPO_ROOT
+  @info "Activating OMJL checkout" project = REPO_ROOT
   Pkg.activate(REPO_ROOT)
 
   #= Resolve, not only instantiate: instantiate without a manifest does not apply the
      workspace member's [sources] (Julia 1.13.4), so the siblings would come from General. =#
-  @info "Resolving the OM.jl workspace (siblings from the submodules)"
+  @info "Resolving the OMJL workspace (siblings from the submodules)"
   Pkg.resolve()
   Pkg.instantiate()
 
-  @info "Precompiling OM.jl checkout"
+  @info "Precompiling OMJL checkout"
   Pkg.precompile()
   return nothing
 end

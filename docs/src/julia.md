@@ -7,7 +7,7 @@ Plots and DifferentialEquations for what comes after the simulation. This page
 shows the Julia way of the usual scripting tasks; [Scripting (`.mos`)](scripting.md)
 covers running OpenModelica scripts.
 
-The examples run in the OM.jl project environment (`julia --project` in the
+The examples run in the OMJL project environment (`julia --project` in the
 repository) and use this model, saved as `LotkaVolterra.mo`:
 
 ```modelica
@@ -156,7 +156,7 @@ A violated Modelica `assert` is an `OM.ModelicaAssertionError`, the model's resu
 rather than a failure of the tool; catch it apart when that matters. For the whole
 MSL, with timeouts, worker processes, memory limits and validation against
 reference results, use [OMLibraryTesting.jl](https://github.com/OpenModelica/OMLibraryTesting.jl),
-which publishes OM.jl's coverage this way.
+which publishes OMJL's coverage this way.
 
 ## Less output
 

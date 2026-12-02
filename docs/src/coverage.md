@@ -1,6 +1,6 @@
 # Coverage
 
-OM.jl is tested against the example models of the Modelica Standard Library,
+OMJL is tested against the example models of the Modelica Standard Library,
 both bundled versions. Each example model runs through four phases, and the
 report says how far it gets:
 

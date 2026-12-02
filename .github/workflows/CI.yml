@@ -1,6 +1,6 @@
 name: CI
 
-# OM.jl with its sibling packages from the General registry, except the
+# OMJL with its sibling packages from the General registry, except the
 # siblings of a coordinated change (a branch of the same name), which are
 # checked out (the same workflow the sibling packages call, which check out
 # every sibling; see omjl-ci.yml).

@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
-# Install OM.jl into Julia's default environment.
+# Install OMJL into Julia's default environment.
 #
-# OM itself is not in a registry: clone OM.jl and develop the checkout; `import OM`
-# then works in any Julia session. Its packages (OMFrontend, OMBackend, ...) come
+# Clones OMJL and develops the checkout; `import OM` then works in any Julia
+# session. Its packages (OMFrontend, OMBackend, ...) come
 # from the General registry; the submodules are for work in the checkout.
 #
 #   OM_JL_DIR  where the checkout goes (default ~/.julia/dev/OM); an existing
@@ -23,7 +23,7 @@ OM_JL_DIR=${OM_JL_DIR:-"$HOME/.julia/dev/OM"}
 OM_JL_URL=${OM_JL_URL:-https://github.com/JKRT/OM.jl.git}
 
 if [ -d "$OM_JL_DIR/.git" ] || [ -f "$OM_JL_DIR/.git" ]; then
-  echo "Updating the OM.jl checkout in $OM_JL_DIR..."
+  echo "Updating the OMJL checkout in $OM_JL_DIR..."
   git -C "$OM_JL_DIR" fetch --quiet origin
   if [ -n "${OM_JL_REF:-}" ]; then
     git -C "$OM_JL_DIR" checkout --quiet "$OM_JL_REF"
@@ -31,7 +31,7 @@ if [ -d "$OM_JL_DIR/.git" ] || [ -f "$OM_JL_DIR/.git" ]; then
     git -C "$OM_JL_DIR" pull --quiet --ff-only
   fi
 else
-  echo "Cloning OM.jl into $OM_JL_DIR..."
+  echo "Cloning OMJL into $OM_JL_DIR..."
   mkdir -p "$(dirname "$OM_JL_DIR")"
   git clone --quiet "$OM_JL_URL" "$OM_JL_DIR"
   if [ -n "${OM_JL_REF:-}" ]; then
@@ -40,7 +40,7 @@ else
   fi
 fi
 
-echo "Installing OM.jl into Julia's default environment..."
+echo "Installing OMJL into Julia's default environment..."
 
 # Nothing is built: OMRuntimeExternalC's library is an artifact, installed by Pkg.
 OM_JL_DIR="$OM_JL_DIR" julia --startup-file=no -e '
@@ -64,19 +64,21 @@ end
 Pkg.activate()
 add_registry_if_needed("General", "General")
 
-Pkg.develop(path = ENV["OM_JL_DIR"])
 # An install made before the siblings came from General tracks them at the
-# submodules of the checkout (<OM_JL_DIR>/<name>.jl): resolve again, keeping the
-# versions of the packages the environment adds itself (PRESERVE_DIRECT), to take them from General.
+# submodules of the checkout (<OM_JL_DIR>/<name>.jl), which may be gone: a plain
+# develop then fails on the missing path. Resolving with only the packages the
+# environment adds itself kept (PRESERVE_DIRECT) takes the siblings from General.
 const SIBLINGS = ["ImmutableList", "MetaModelica", "OMBackend", "OMFrontend", "OMRuntimeExternalC", "OpenModelicaParser"]
-dir = realpath(ENV["OM_JL_DIR"])
+roots = unique([normpath(ENV["OM_JL_DIR"]), realpath(ENV["OM_JL_DIR"])])
 stale = [d.name for d in values(Pkg.dependencies())
-         if d.is_tracking_path && d.name in SIBLINGS && isdir(d.source) && dirname(realpath(d.source)) == dir]
-if !isempty(stale)
+         if d.is_tracking_path && d.name in SIBLINGS && normpath(dirname(d.source)) in roots]
+if isempty(stale)
+  Pkg.develop(path = ENV["OM_JL_DIR"])
+else
   @info "Siblings at the submodules of an earlier install, now from General" stale
   Pkg.develop(path = ENV["OM_JL_DIR"]; preserve = Pkg.PRESERVE_DIRECT)
 end
 Pkg.precompile()
 '
 
-echo "OM.jl installation complete (checkout: $OM_JL_DIR)."
+echo "OMJL installation complete (checkout: $OM_JL_DIR)."

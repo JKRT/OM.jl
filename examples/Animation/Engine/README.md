@@ -1,7 +1,7 @@
 # Engine showcase animation
 
 A 2D slider-crank animation of the one-cylinder engine
-(`Modelica.Mechanics.MultiBody.Examples.Loops.Engine1a`) simulated with OM.jl.
+(`Modelica.Mechanics.MultiBody.Examples.Loops.Engine1a`) simulated with OMJL.
 
 ![Engine1a slider-crank animation](engine.gif)
 
@@ -14,7 +14,7 @@ motion (there is no combustion in this model).
 
 `Engine1a` is the mechanical part of one engine cylinder, built solely from
 revolute and prismatic joints. This forms a **planar kinematic loop**, which
-OM.jl solves numerically each step. The single state that matters for the
+OMJL solves numerically each step. The single state that matters for the
 animation is the crankshaft angle `Inertia.phi`.
 
 ## How it works

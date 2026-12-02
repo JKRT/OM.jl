@@ -2,7 +2,7 @@ using Documenter
 using OM
 
 makedocs(
-    sitename = "OM.jl",
+    sitename = "OMJL",
     authors = "John Tinnerholm and contributors",
     modules = [OM],
     repo = Documenter.Remotes.GitHub("JKRT", "OM.jl"),

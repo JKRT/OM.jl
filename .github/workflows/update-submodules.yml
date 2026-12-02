@@ -2,7 +2,7 @@ name: Update submodules
 
 # Git submodules are always pinned to a commit. This job moves every pin to
 # the head of the branch set in .gitmodules (master) once a night and commits
-# the result, so OM.jl follows the latest master of all its packages.
+# the result, so OMJL follows the latest master of all its packages.
 on:
   schedule:
     - cron: '0 2 * * *'

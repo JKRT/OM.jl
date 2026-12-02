@@ -1,12 +1,14 @@
 #=
-CI setup for OM.jl. Run as `julia --project=OM.jl OM.jl/ci/setup.jl`.
+CI setup for OMJL. Run as `julia --project=OM.jl OM.jl/ci/setup.jl`. For CI (the
+workflows of OMJL and its sibling packages), not for installing or using OMJL:
+that is install.sh / install.jl, and install_dev.jl for work in a checkout.
 
 The sibling packages (OMFrontend, OMBackend, ...) come from the General registry,
-except those checked out inside the OM.jl directory (the layout of the
-submodules; see .github/actions/checkout-siblings): OM.jl's own CI checks out
+except those checked out inside the OMJL checkout (the layout of the
+submodules; see .github/actions/checkout-siblings): OMJL's own CI checks out
 only the siblings of a coordinated change (a branch of the same name), the
 integration runs of the sibling packages check out all of them. The paths are
-the [sources] of dev/Project.toml, a member of OM.jl's workspace: in CI (the
+the [sources] of dev/Project.toml, a member of OMJL's workspace: in CI (the
 CI environment variable "true") the entries of siblings that are not checked
 out are dropped here. Outside CI the file is left as it is: a checkout for work
 has every submodule (install_dev.jl).
@@ -14,7 +16,7 @@ has every submodule (install_dev.jl).
 General is the only registry: in CI a cached depot's OpenModelica registry is
 removed, as it may hold a version General does not have yet.
 
-Another environment than OM.jl's (docs/, OMLibraryTesting) takes the siblings
+Another environment than OMJL's (docs/, OMLibraryTesting) takes the siblings
 kept here with ci/develop-siblings.jl.
 
 Nothing is built: OMRuntimeExternalC's library is an artifact, which Pkg
