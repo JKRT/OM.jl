@@ -17,10 +17,28 @@ models of the MSL, of libraries of your own and of installed ones (their files a
 
 Please leave a star or make an issue to support the repository!
 
+## Installation
+
+Julia 1.13 and git. OMJL's packages (OMFrontend, OMBackend, OpenModelicaParser, MetaModelica, ImmutableList,
+OMRuntimeExternalC) and all their dependencies are in Julia's General registry, the one a fresh Julia has.
+To install OMJL:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/JKRT/OM.jl/master/install.sh | sh
+```
+
+This clones OMJL into `~/.julia/dev/OM` and develops it into Julia's default environment, so `import OM`
+works in any session; from a checkout, `julia install.jl` does the same. The compiler packages alone:
+`] add OMFrontend OMBackend`. Details: [installation guide](https://jkrt.github.io/OM.jl/dev/installation/).
+
+The [OpenModelica registry](https://github.com/OpenModelica/OpenModelicaRegistry) holds these packages too, and
+the packages of the earlier compiler (Absyn, SCode, DAE, ListUtil, ArrayUtil, OMParser). OMJL does not need it.
+It can hold a version General does not have yet, which Pkg then installs; `] registry rm OpenModelica` removes it.
+
 ## Showcase: animating MultiBody models
 
 The Manutec r3 robot (`Modelica.Mechanics.MultiBody.Examples.Systems.RobotR3.fullRobot`)
-simulated end-to-end with OM.jl and animated from the resulting joint angles:
+simulated end-to-end with OMJL and animated from the resulting joint angles:
 
 <img src="examples/Animation/Robot/robot.gif" width="360" alt="Manutec r3 animation">
 
@@ -30,7 +48,7 @@ PI controllers, a path planner, and the multibody mechanics. See
 the forward-kinematics walkthrough.
 
 The one-cylinder engine (`Modelica.Mechanics.MultiBody.Examples.Loops.Engine1a`),
-a planar slider-crank loop solved by OM.jl and animated from the crankshaft angle:
+a planar slider-crank loop solved by OMJL and animated from the crankshaft angle:
 
 <img src="examples/Animation/Engine/engine.gif" width="260" alt="Engine1a slider-crank animation">
 
@@ -39,8 +57,8 @@ example and the slider-crank walkthrough.
 
 ## Modelica libraries
 
-OM.jl ships the Modelica Standard Library 3.2.3 and 4.1.0, and loads any other Modelica library: installed with
-OpenModelica, installed by OM.jl from its git repository (GitHub, say), or a folder of your own. The libraries a
+OMJL ships the Modelica Standard Library 3.2.3 and 4.1.0, and loads any other Modelica library: installed with
+OpenModelica, installed by OMJL from its git repository (GitHub, say), or a folder of your own. The libraries a
 library uses come along, and a missing one is reported by name before anything is parsed.
 
 **→ [Libraries guide, with examples](https://jkrt.github.io/OM.jl/dev/libraries/)**
@@ -65,57 +83,28 @@ sol = OM.simulate("Buildings.Controls.OBC.CDL.Reals.Validation.Add")
 msl = OM.loadInstalledLibrary("Modelica"; version = "4.1.0")
 sol = OM.simulate("Smoothing", "Smoothing.mo")
 
-# What is installed: OM.jl's directory and OpenModelica's
+# What is installed: OMJL's directory and OpenModelica's
 OM.libraries()
 ```
 
 ## Developer instructions
 ---
 
-Fetch all submodules:
+For work on OMJL and its packages; to use OMJL, the installation above is enough.
+
+The packages OMJL uses (OMFrontend, OMBackend, OpenModelicaParser, MetaModelica,
+ImmutableList, OMRuntimeExternalC) are in the General registry. To work on them, check
+out the submodules and resolve the checkout's workspace: `dev/Project.toml` points
+`julia --project=.` at the submodules.
 
 ```
-git submodule update --init --recursive
+git submodule update --init
+julia install_dev.jl
 ```
 
-Make sure that all submodules are on master
-
-```
-git submodule foreach "git checkout master && git pull"
-```
-
-## Install manually be developing the subpackages
-
-  - Go to ImmutableList.jl
-  - Dev it using the Julia package manager
-  - Go to MetaModelica.jl
-  - Dev it using the Julia package manager
-
-## Core modules
-    - Develop OpenModelicaParser.jl
-    - Develop OMFrontend.jl
-    - Develop OMBackend.jl
-    - Develop the OM package
-
-(Since this is currently work in progress expect some warnings)
-
-## Adding the OpenModelicRegistry
-To work with the package manager and manage dependencies of these packages
-you also need to add the OpenModelicaRegistry.
-To do this issue:
-```
-registry add https://github.com/OpenModelica/OpenModelicaRegistry.git
-```
-This will add this additional registry.
-
-On Julia 1.13.0 and 1.13.1 the package manager cannot update a registry it added
-by URL, so new versions are not seen. Remove and add it again to update it:
-`registry rm OpenModelica`, then the `registry add` above.
-
-## TL;DR
-```julia
-julia> include("install.jl")
-```
+`install_dev.jl` runs `Pkg.resolve()`: `Pkg.instantiate()` alone, without a manifest,
+takes the packages from General. The submodules follow master with
+`git submodule update --remote`.
 
 ## Example usage
 Navigate to the test directory.
@@ -327,7 +316,7 @@ ENABLE_BACKEND_LOGGING=true ENABLE_VSS_DEBUG=true julia
 
 ## Submodules
 
-OM.jl is composed of several submodules, each in its own directory:
+OMJL is composed of several submodules, each in its own directory:
 
 | Submodule | Description |
 |-----------|-------------|
@@ -341,8 +330,8 @@ OM.jl is composed of several submodules, each in its own directory:
 
 All submodules are fetched via `git submodule update --init --recursive`.
 
-## Citing OM.jl
-If you use OM.jl, please cite the journal paper and the thesis (BibTeX in [CITATION.bib](CITATION.bib)):
+## Citing OMJL
+If you use OMJL, please cite the journal paper and the thesis (BibTeX in [CITATION.bib](CITATION.bib)):
 
 - Tinnerholm, J., Pop, A., & Sjölund, M. (2022). A Modular, Extensible, and Modelica-Standard-Compliant OpenModelica
   Compiler Framework in Julia Supporting Structural Variability. *Electronics*, 11(11), 1772.

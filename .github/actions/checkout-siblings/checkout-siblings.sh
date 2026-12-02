@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Clone OM.jl sibling packages at the branch that matches the change under test.
+# Clone OMJL sibling packages at the branch that matches the change under test.
 #
 #   checkout-siblings.sh <dest dir> <package...>
 #
-# Each package (ImmutableList, OpenModelicaParser, ..., or OM for OM.jl itself) is cloned into
+# Each package (ImmutableList, OpenModelicaParser, ..., or OM for OMJL itself) is cloned into
 # <dest dir>/<Package>.jl. The ref is the first branch that exists of
 #   pull request: <PR head branch> in the PR head repository owner's fork,
 #                 <PR head branch>, <line>, master
@@ -23,10 +23,14 @@
 #                         pushed commit was merged from (the action looks it up)
 #   HEAD_REPO, BASE_REPO  owner/name of the PR head and base repositories
 #   LINE                  force the line (e.g. 1.13) instead of BASE_REF/REF_NAME
-#   OM_REPOSITORY         repository of OM.jl (default JKRT/OM.jl)
+#   OM_REPOSITORY         repository of OMJL (default JKRT/OM.jl)
 #   SIBLINGS_OWNER        owner of the sibling repositories (default OpenModelica)
 #   GIT_BASE_URL          default https://github.com; a local directory tree
 #                         <base>/<owner>/<repo> also works, for dry runs
+#   MATCHING_ONLY         1: clone a package only from the change's own branch
+#                         (<PR head branch> or <PUSH_HEAD>), no line or master;
+#                         without one it is skipped (OMJL's own CI: the
+#                         siblings not cloned come from the General registry)
 set -euo pipefail
 
 dest=$1; shift
@@ -65,7 +69,7 @@ if [ "$EVENT_NAME" = pull_request ] || [ "$EVENT_NAME" = pull_request_target ]; 
   pr=1
   line=${LINE:-${BASE_REF:-}}
   # The owner of the PR's head repository: a fork of the package under test, or
-  # the repository itself (OM.jl, whose siblings' branches are in its owner's forks).
+  # the repository itself (OMJL, whose siblings' branches are in its owner's forks).
   [ -n "${HEAD_REPO:-}" ] && fork=${HEAD_REPO%%/*}
 else
   line=${LINE:-${REF_NAME:-}}
@@ -87,8 +91,15 @@ for pkg in "$@"; do
     [ -n "$fork" ] && [ "$fork" != "${repo%%/*}" ] && candidates+=("$fork/$name $head fork")
     candidates+=("$repo $head upstream")
   fi
-  [ -n "$line" ] && candidates+=("$repo $line upstream")
-  candidates+=("$repo master upstream")
+  if [ "${MATCHING_ONLY:-}" != 1 ]; then
+    [ -n "$line" ] && candidates+=("$repo $line upstream")
+    candidates+=("$repo master upstream")
+  fi
+  if [ ${#candidates[@]} = 0 ]; then
+    echo "$pkg.jl: not cloned (no branch of the change)"
+    summary+="| $pkg.jl | General registry | | |"$'\n'
+    continue
+  fi
 
   from=""; ref=""
   for c in "${candidates[@]}"; do
@@ -102,6 +113,11 @@ for pkg in "$@"; do
       echo "::error::cannot query $crepo (branch $cref)"; exit 1
     fi
   done
+  if [ -z "$from" ] && [ "${MATCHING_ONLY:-}" = 1 ]; then
+    echo "$pkg.jl: not cloned (no branch $head)"
+    summary+="| $pkg.jl | General registry | | |"$'\n'
+    continue
+  fi
   [ -n "$from" ] || { echo "::error::no branch found for $pkg in $repo"; exit 1; }
   target="$dest/$pkg.jl"
   if [ -d "$target" ] && [ -n "$(ls -A "$target" 2>/dev/null)" ]; then

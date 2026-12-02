@@ -251,7 +251,7 @@
         local previous = OMBackend.Runtime.AGENT_CALLBACK[]
         try
           OMBackend.Runtime.AGENT_CALLBACK[] = (params, context, metamodel, t) -> [-1.0 for _ in params]
-          local file = "../OMFrontend.jl/test/Equations/SimpleAgenticTest.mo"
+          local file = "./Models/VSS/SimpleAgenticTest.mo"
           OM.translate("SimpleAgenticTest", file)
           local sols = OM.simulate("SimpleAgenticTest", file; stopTime = 8.0)
           @test length(sols) == 2

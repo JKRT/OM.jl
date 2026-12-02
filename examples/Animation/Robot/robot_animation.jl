@@ -1,7 +1,7 @@
 # Robot showcase animation
 #
 # Simulates the Manutec r3 industrial robot (Modelica RobotR3.fullRobot) with
-# OM.jl, then renders a 3D stick-figure animation of the arm following its
+# OMJL, then renders a 3D stick-figure animation of the arm following its
 # programmed motion. The robot is a full electro-mechanical model: six DC
 # drives with gear friction and PI controllers, a path planner, and the
 # multibody mechanics, so the joint angles come from a genuine closed-loop

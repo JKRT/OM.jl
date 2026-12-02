@@ -1,6 +1,6 @@
 # Scripting (`.mos`)
 
-OM.jl ships a small execution engine for OpenModelica-style `.mos` scripts. The
+OMJL ships a small execution engine for OpenModelica-style `.mos` scripts. The
 engine lives in the embedded `OM.MosScripting` module and is reached through one
 root entry point:
 
@@ -63,7 +63,7 @@ The commands a library test script uses work as in omc:
   and `warnMissingStartValues` are passed on. Other options (`outputFormat`,
   `method`, `variableFilter`, `simflags`, ...) are ignored and listed in the
   returned record's `messages`.
-- `translateModel(Model)` translates the model into the session (OM.jl builds no
+- `translateModel(Model)` translates the model into the session (OMJL builds no
   executable) and returns `true`; `buildModel(Model)` does the same and returns
   `{"Model", ""}` in place of omc's executable and init file.
 - `val(x, 1.0)` reads a variable of the last simulation at a time.
@@ -88,7 +88,7 @@ getErrorString();
 `OM.runScript(path; stopOnError = true)` stops at the first failing command with
 an `OM.MosScripting.MosExecutionError` (file, line, column) instead. Errors in the
 script itself (a parse error, an unknown command, an undefined variable) always
-stop it. OM.jl's own library coverage runs through the Julia API in
+stop it. OMJL's own library coverage runs through the Julia API in
 [OMLibraryTesting.jl](https://github.com/OpenModelica/OMLibraryTesting.jl).
 
 Compiler flags, plotting commands, result-file readers, package installation,

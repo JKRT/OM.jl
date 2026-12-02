@@ -1,6 +1,6 @@
 #!/usr/bin/env julia
 
-# FlatModelica examples for the public OM.jl workflow.
+# FlatModelica examples for the public OMJL workflow.
 #
 # Usage:
 #   julia --project=. scripts/runFlatModelica.jl

@@ -1,8 +1,9 @@
 name: CI
 
-# OM.jl with every sibling package at the matching branch: the 1.13 line on
-# Julia 1.13, master too (the same workflow the sibling packages
-# call; see omjl-ci.yml).
+# OMJL with its sibling packages from the General registry, except the
+# siblings of a coordinated change (a branch of the same name), which are
+# checked out (the same workflow the sibling packages call, which check out
+# every sibling; see omjl-ci.yml).
 on:
   pull_request:
     paths-ignore:
@@ -47,7 +48,8 @@ jobs:
     uses: ./.github/workflows/omjl-ci.yml
     with:
       package: OM
-      julia-versions: '["1.13"]'  # OM.jl's packages require Julia 1.13
+      siblings: matching
+      julia-versions: '["1.13"]'  # OMJL's packages require Julia 1.13
       coverage: true
 
   # The groups' coverage of OM.jl/src merged: the percentage and a table per file in the job summary, the merged lcov

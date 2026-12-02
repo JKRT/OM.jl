@@ -1,0 +1,24 @@
+# OMJL's sibling packages from their submodules, for work in this checkout.
+#
+# A member of the workspace of ../Project.toml: `julia --project=.` in the checkout
+# resolves the siblings from these paths (Pkg.resolve() once, after
+# `git submodule update --init`). An environment that adds or develops OM from
+# elsewhere ignores this file and takes the siblings from the General registry.
+# CI: ci/setup.jl keeps the paths of the siblings that are checked out and drops
+# the others, which then come from General.
+
+[deps]
+ImmutableList = "4a558cac-c1ed-11e9-20da-3584bcd8709a"
+MetaModelica = "9d7f2a79-07b5-5542-8b19-c0100dda6b06"
+OMBackend = "9400bd5f-7561-42f6-8760-03756753da50"
+OMFrontend = "b10394b5-f439-4073-a0c5-e09cb00cf46c"
+OMRuntimeExternalC = "ada38df0-e20e-11ed-02f3-2b4b19c1ec8a"
+OpenModelicaParser = "93103b3a-abeb-4d26-8089-9ec101bd0c3c"
+
+[sources]
+ImmutableList = {path = "../ImmutableList.jl"}
+MetaModelica = {path = "../MetaModelica.jl"}
+OMBackend = {path = "../OMBackend.jl"}
+OMFrontend = {path = "../OMFrontend.jl"}
+OMRuntimeExternalC = {path = "../OMRuntimeExternalC.jl"}
+OpenModelicaParser = {path = "../OpenModelicaParser.jl"}

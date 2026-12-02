@@ -1,13 +1,18 @@
 #=
-Run the tests of one OM.jl sibling package against the other siblings as
+Run the tests of one OMJL sibling package against the other siblings as
 checked out next to it (see .github/actions/checkout-siblings), not against
 registered releases.
 
   julia ci/test-package.jl <Package>
 
-Packages whose Project.toml has [sources] (OMBackend, OMLibraryTesting) are
-tested from their own project, where those relative paths resolve. The others
-are tested from a temporary environment that develops every sibling.
+For CI (the integration runs of the sibling packages, omjl-ci.yml), not for
+installing or using OMJL.
+
+Packages whose Project.toml has [sources] (OMLibraryTesting) are tested from
+their own project, where those relative paths resolve, with the siblings
+ci/setup.jl kept developed into it (ci/develop-siblings.jl: its [sources] name
+OM, OMBackend and OMFrontend only). The others are tested from a temporary
+environment that develops every sibling checked out.
 `--check-bounds=auto` lets the tests reuse the caches precompiled by setup.jl
 (Pkg.test on Julia 1.12 passes --check-bounds=yes, which recompiles everything).
 
@@ -31,13 +36,16 @@ end
 
 if haskey(TOML.parsefile(joinpath(DIR, "Project.toml")), "sources")
   Pkg.activate(DIR)
+  include(joinpath(@__DIR__, "develop-siblings.jl"))
   Pkg.instantiate()
   Pkg.test(; julia_args = JULIA_ARGS)
 else
   Pkg.activate(; temp = true)
-  # The siblings OM.jl develops (the [sources] of its Project.toml) and the package under test.
-  siblings = unique!(push!(String[String(src["path"]) for src in values(TOML.parsefile(joinpath(ROOT, "Project.toml"))["sources"])],
-                           "$PKG.jl"))
-  Pkg.develop([Pkg.PackageSpec(path = joinpath(ROOT, d)) for d in siblings])
+  # The siblings checked out (the [sources] of dev/Project.toml that ci/setup.jl kept) and the package under test.
+  devDir = joinpath(ROOT, "dev")
+  siblings = unique!(push!(String[normpath(joinpath(devDir, src["path"]))
+                                  for src in values(get(TOML.parsefile(joinpath(devDir, "Project.toml")), "sources", Dict()))],
+                           normpath(joinpath(ROOT, "$PKG.jl"))))
+  Pkg.develop([Pkg.PackageSpec(path = d) for d in siblings])
   Pkg.test(PKG; julia_args = JULIA_ARGS)
 end

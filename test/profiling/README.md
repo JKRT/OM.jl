@@ -1,6 +1,6 @@
-# OM.jl Profiling Suite
+# OMJL Profiling Suite
 
-This directory contains tools for benchmarking and profiling the OM.jl compiler.
+This directory contains tools for benchmarking and profiling the OMJL compiler.
 
 ## Quick Start
 

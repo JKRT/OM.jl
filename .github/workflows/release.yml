@@ -2,8 +2,7 @@ name: Release
 
 # A version bump of Project.toml merged to master: tag it vX.Y.Z with a GitHub
 # release. Runs only when Project.toml changes, and does nothing unless its version
-# changed. (This package is not in the OpenModelica registry: its Project.toml has
-# a [sources] block, which the registry's auto-update skips.)
+# changed.
 
 on:
   push:

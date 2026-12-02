@@ -1,6 +1,6 @@
 # Examples
 
-The examples run in the OM.jl project environment (`julia --project` in the
+The examples run in the OMJL project environment (`julia --project` in the
 repository), which also provides Plots and DifferentialEquations. MSL models run
 on MSL 4.1.0, the default (`MSL_Version = "MSL:3.2.3"` picks the other bundled
 version); the showcase at the end runs on 3.2.3.
@@ -169,7 +169,7 @@ T = OM.OMBackend.variableValues(sol, "vol.T")
 plot(sol.t ./ 3600, T .- 273.15; xlabel = "time [h]", ylabel = "room air temperature [°C]")
 ```
 
-![Room air temperature, OM.jl and OpenModelica](assets/examples/spacecooling.png)
+![Room air temperature, OMJL and OpenModelica](assets/examples/spacecooling.png)
 
 The points are OpenModelica's result for the same model.
 
@@ -187,7 +187,7 @@ The same models can be run from an OpenModelica `.mos` script with
 
 ## Showcase: validated multibody systems
 
-OM.jl is also exercised against substantially larger Modelica Standard Library
+OMJL is also exercised against substantially larger Modelica Standard Library
 models. These examples cover closed kinematic loops, electric drives, friction,
 controllers, and hybrid events. They are useful end-to-end demonstrations of
 the frontend, backend, ModelingToolkit code generation, and SciML simulation

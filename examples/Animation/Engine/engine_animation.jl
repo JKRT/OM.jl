@@ -1,9 +1,9 @@
 # Engine showcase animation
 #
-# Simulates the one-cylinder engine Modelica Engine1a with OM.jl and renders a
+# Simulates the one-cylinder engine Modelica Engine1a with OMJL and renders a
 # 2D slider-crank animation from the crankshaft angle. The flywheel starts at
 # 10 rad/s (the model has no combustion, so the stored angular momentum drives
-# the motion), and OM.jl solves the planar closed-loop constraint numerically.
+# the motion), and OMJL solves the planar closed-loop constraint numerically.
 #
 # The mechanism has a single degree of freedom: given the crankshaft angle
 # theta = inertia.phi, the crank pin and piston follow from the slider-crank

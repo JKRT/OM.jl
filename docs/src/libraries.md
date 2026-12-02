@@ -1,8 +1,8 @@
 # Libraries
 
-OM.jl flattens a model together with the Modelica libraries it uses. A library
-comes from one of three places: the MSL bundled with OM.jl, an installed library
-(OM.jl's own or OpenModelica's), or a file or directory of your own. A library you
+OMJL flattens a model together with the Modelica libraries it uses. A library
+comes from one of three places: the MSL bundled with OMJL, an installed library
+(OMJL's own or OpenModelica's), or a file or directory of your own. A library you
 load stays loaded for the session, as in omc ([below](#Loaded-libraries-stay-loaded)).
 
 ## The bundled MSL: 4.1.0 and 3.2.3
@@ -22,11 +22,11 @@ installed library (below).
 
 ## Installed libraries
 
-OM.jl looks for installed libraries in two directories, in this order:
+OMJL looks for installed libraries in two directories, in this order:
 
 | | macOS, Linux | Windows |
 |---|---|---|
-| OM.jl's (where `installLibrary` installs) | `~/OMJL/libraries` | `%APPDATA%\OMJL\libraries` |
+| OMJL's (where `installLibrary` installs) | `~/OMJL/libraries` | `%APPDATA%\OMJL\libraries` |
 | OpenModelica's (its package manager's) | `~/.openmodelica/libraries` | `%APPDATA%\.openmodelica\libraries` |
 
 Both use OpenModelica's layout: one folder per library and version, `<Name> <version>/`,
@@ -56,7 +56,7 @@ OM.simulate("Modelica.Blocks.Examples.PID_Controller"; stopTime = 4.0)   # the l
 ## Installing a library
 
 `OM.installLibrary(name; version, url)` clones a library's release from its git
-repository, a GitHub URL or anything `git clone` takes, into OM.jl's directory as
+repository, a GitHub URL or anything `git clone` takes, into OMJL's directory as
 `<Name> <version>/`:
 
 ```julia
@@ -85,10 +85,10 @@ What you see while it installs:
 Other ways to install:
 
 - OpenModelica's package manager (OMEdit, or `installPackage(Modelica, "4.1.0")` in an
-  `omc` script), which installs dependencies too; OM.jl reads its directory.
+  `omc` script), which installs dependencies too; OMJL reads its directory.
 - Without OpenModelica or git, copy each top-level package of the library into one of the
   two directories as a folder `<Name> <version>/` with its `package.mo`.
-  OM.jl looks for folders only, so a package in a single file goes into a folder as
+  OMJL looks for folders only, so a package in a single file goes into a folder as
   its `package.mo`. For MSL 4.1.0 (the repository at tag `v4.1.0`): `Modelica` and
   `ModelicaServices` become `Modelica 4.1.0` and `ModelicaServices 4.1.0`, and the
   file `Complex.mo` becomes `Complex 4.1.0/package.mo`.
@@ -140,7 +140,7 @@ OM.unloadLibrary("Controllers")
 ## Examples
 
 Each of these was run as shown (macOS, MSL 4.1.0 installed with OpenModelica, Buildings 13.0.0 installed).
-The models of the examples from "Your own model on the MSL" to "The same in a `.mos` script" are in OM.jl's
+The models of the examples from "Your own model on the MSL" to "The same in a `.mos` script" are in OMJL's
 [`examples/Libraries`](https://github.com/JKRT/OM.jl/tree/master/examples/Libraries); `include("run.jl")` there runs
 them, and `OM.help(:examples)` lists them.
 
@@ -155,7 +155,7 @@ Dict{String, Vector{@NamedTuple{version::String, path::String, source::Symbol}}}
   "ModelicaServices" => [(version = "4.1.0+maint.om", ...)]
 ```
 
-OM.jl's own directory (`~/OMJL/libraries`) is listed first once `installLibrary` has put something there.
+OMJL's own directory (`~/OMJL/libraries`) is listed first once `installLibrary` has put something there.
 
 ### One MSL model in both bundled versions
 
@@ -427,7 +427,7 @@ Sources 1.0.0 does not stand in for 2.0.0: another major version.
 
 ## When a library is not available
 
-| Situation | What OM.jl does | What to do |
+| Situation | What OMJL does | What to do |
 |-----------|-----------------|------------|
 | `loadInstalledLibrary("X")`, X not installed | Error: `Library 'X' not found. Run libraries() to see what is available.` | Install it (above). |
 | The version is not installed | Error: `Library 'Modelica' version '5.0.0' not found. Available: [...]`, listing the installed versions | Install that version, or pick one from the list. |
