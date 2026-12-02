@@ -17,6 +17,24 @@ models of the MSL, of libraries of your own and of installed ones (their files a
 
 Please leave a star or make an issue to support the repository!
 
+## Installation
+
+Julia 1.13 and git. OM's packages (OMFrontend, OMBackend, OpenModelicaParser, MetaModelica, ImmutableList,
+OMRuntimeExternalC) and all their dependencies are in Julia's General registry, the one a fresh Julia has.
+OM itself is installed from this repository:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/JKRT/OM.jl/master/install.sh | sh
+```
+
+This clones OM.jl into `~/.julia/dev/OM` and develops it into Julia's default environment, so `import OM`
+works in any session; from a checkout, `julia install.jl` does the same. The compiler packages alone:
+`] add OMFrontend OMBackend`. Details: [installation guide](https://jkrt.github.io/OM.jl/dev/installation/).
+
+The [OpenModelica registry](https://github.com/OpenModelica/OpenModelicaRegistry) holds the same versions of
+these packages and the packages of the earlier compiler (Absyn, SCode, DAE, ListUtil, ArrayUtil, OMParser).
+OM.jl does not need it; added earlier, it does no harm (`] registry rm OpenModelica` removes it).
+
 ## Showcase: animating MultiBody models
 
 The Manutec r3 robot (`Modelica.Mechanics.MultiBody.Examples.Systems.RobotR3.fullRobot`)

@@ -19,6 +19,14 @@ curl -fsSL https://raw.githubusercontent.com/JKRT/OM.jl/master/install.sh | sh
 environment; from a checkout, `julia install.jl` does the same. Nothing is built: the
 C library of OMRuntimeExternalC is an artifact, installed by Pkg.
 
+The compiler packages are also usable on their own: `] add OMFrontend OMBackend`.
+
+!!! note "The OpenModelica registry"
+    The [OpenModelica registry](https://github.com/OpenModelica/OpenModelicaRegistry)
+    holds the same versions of OM.jl's packages, and the packages of the earlier
+    compiler (Absyn, SCode, DAE, ListUtil, ArrayUtil, OMParser). OM.jl does not
+    need it. Added earlier, it does no harm; `] registry rm OpenModelica` removes it.
+
 ## Work in the checkout
 
 The repository carries the packages as git submodules. `dev/Project.toml`, a member
