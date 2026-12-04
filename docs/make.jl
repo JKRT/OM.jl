@@ -2,7 +2,7 @@ using Documenter
 using OM
 
 makedocs(
-    sitename = "OM.jl",
+    sitename = "OMJL",
     authors = "John Tinnerholm and contributors",
     modules = [OM],
     repo = Documenter.Remotes.GitHub("JKRT", "OM.jl"),
@@ -11,6 +11,7 @@ makedocs(
         canonical = "https://JKRT.github.io/OM.jl",
         edit_link = "master",
         repolink = "https://github.com/JKRT/OM.jl",
+        assets = ["assets/showcase.css"],
     ),
     pages = [
         "Home" => "index.md",

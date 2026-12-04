@@ -34,11 +34,13 @@ jobs:
         with:
           path: OM.jl
 
-      - name: Check out the other packages
-        uses: JKRT/OM.jl/.github/actions/checkout-siblings@master
+      # The siblings come from the General registry, except those of a coordinated change.
+      - name: Check out the siblings of a coordinated change
+        uses: ./OM.jl/.github/actions/checkout-siblings
         with:
           path: OM.jl
-          exclude: OM
+          exclude: OM OMLibraryTesting
+          matching-only: "true"
 
       - uses: julia-actions/setup-julia@v2
         with:
@@ -53,5 +55,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # The siblings checked out (the paths ci/setup.jl kept in dev/Project.toml) also in the docs environment.
+          julia --color=yes --project=OM.jl/docs OM.jl/ci/develop-siblings.jl
           julia --color=yes --project=OM.jl/docs -e 'import Pkg; Pkg.instantiate()'
           julia --color=yes --project=OM.jl/docs OM.jl/docs/make.jl

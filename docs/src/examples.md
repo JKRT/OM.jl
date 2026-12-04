@@ -1,6 +1,6 @@
 # Examples
 
-The examples run in the OM.jl project environment (`julia --project` in the
+The examples run in the OMJL project environment (`julia --project` in the
 repository), which also provides Plots and DifferentialEquations. MSL models run
 on MSL 4.1.0, the default (`MSL_Version = "MSL:3.2.3"` picks the other bundled
 version); the showcase at the end runs on 3.2.3.
@@ -36,14 +36,14 @@ end BouncingBall;
 ```julia
 using OM, Plots
 sol = OM.simulate("BouncingBall", "BouncingBall.mo"; stopTime = 3.0, saveat = 0.01)
-h = OM.OMBackend.getVariableValues(sol, "h")
+h = OM.OMBackend.variableValues(sol, "h")
 plot(sol.t, h; xlabel = "time [s]", ylabel = "height [m]", label = "h")
 ```
 
 ![BouncingBall height](assets/examples/bouncingball.png)
 
 Each bounce reaches ``e^2`` of the previous height (0.64 m after the first).
-`getVariableValues` takes Modelica names (`"h"`, `"J1.w"`).
+`variableValues` takes Modelica names (`"h"`, `"J1.w"`).
 
 ## Look at the flat model
 
@@ -82,7 +82,7 @@ p = plot(; xlabel = "time", ylabel = "prey x")
 for alpha in (0.8, 1.1, 1.4)
   s = OM.resimulate("LotkaVolterra"; stopTime = 30.0, saveat = 0.05,
                     parameters = Dict("alpha" => alpha))
-  plot!(p, s.t, OM.OMBackend.getVariableValues(s, "x"); label = "alpha = $alpha")
+  plot!(p, s.t, OM.OMBackend.variableValues(s, "x"); label = "alpha = $alpha")
 end
 p
 ```
@@ -130,7 +130,7 @@ cc = OM.simulate(name; MSL_Version = "MSL:4.1.0", stopTime = 1.5)
 
 p = plot(; xlabel = "time [s]", ylabel = "angular velocity [rad/s]")
 for n in ("J1.w", "J2.w", "J3.w", "J4.w")
-  plot!(p, cc.t, OM.OMBackend.getVariableValues(cc, n); label = n)
+  plot!(p, cc.t, OM.OMBackend.variableValues(cc, n); label = n)
 end
 p
 
@@ -147,7 +147,7 @@ double-scroll attractor.
 ```julia
 name = "Modelica.Electrical.Analog.Examples.ChuaCircuit"
 chua = OM.simulate(name; MSL_Version = "MSL:4.1.0", stopTime = 5000.0, saveat = 1.0)
-plot(OM.OMBackend.getVariableValues(chua, "C1.v"), OM.OMBackend.getVariableValues(chua, "C2.v");
+plot(OM.OMBackend.variableValues(chua, "C1.v"), OM.OMBackend.variableValues(chua, "C2.v");
      xlabel = "C1.v [V]", ylabel = "C2.v [V]", label = "")
 ```
 
@@ -165,11 +165,11 @@ OM.installLibrary("Buildings"; version = "13.0.0")   # once
 key = OM.loadInstalledLibrary("Buildings"; version = "13.0.0")
 name = "Buildings.Examples.Tutorial.SpaceCooling.System1"
 sol = OM.simulate(name; libraries = [key], stopTime = 10800.0, saveat = 60.0)
-T = OM.OMBackend.getVariableValues(sol, "vol.T")
+T = OM.OMBackend.variableValues(sol, "vol.T")
 plot(sol.t ./ 3600, T .- 273.15; xlabel = "time [h]", ylabel = "room air temperature [°C]")
 ```
 
-![Room air temperature, OM.jl and OpenModelica](assets/examples/spacecooling.png)
+![Room air temperature, OMJL and OpenModelica](assets/examples/spacecooling.png)
 
 The points are OpenModelica's result for the same model.
 
@@ -187,7 +187,7 @@ The same models can be run from an OpenModelica `.mos` script with
 
 ## Showcase: validated multibody systems
 
-OM.jl is also exercised against substantially larger Modelica Standard Library
+OMJL is also exercised against substantially larger Modelica Standard Library
 models. These examples cover closed kinematic loops, electric drives, friction,
 controllers, and hybrid events. They are useful end-to-end demonstrations of
 the frontend, backend, ModelingToolkit code generation, and SciML simulation

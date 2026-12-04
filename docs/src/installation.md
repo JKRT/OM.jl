@@ -1,54 +1,48 @@
 # Installation
 
-OM.jl is a multi-package project: the compiler stages live in sibling
-sub-packages (`OMFrontend.jl`, `OMBackend.jl`, `OMParser.jl`, …) that the
-top-level `OM` package references through `Project.toml` `[sources]` paths.
-Those sub-packages are git **submodules**, so they must be checked out.
+OMJL is a multi-package project: the compiler stages are separate packages
+(`OMFrontend`, `OMBackend`, `OpenModelicaParser`, …) in the General registry.
 
 ## Requirements
 
 - **Julia 1.13** (the project's `[compat]` pins `julia = "1.13"`).
 - Git.
 
-## Clone with submodules
+## Install
 
 ```bash
-git clone --recurse-submodules https://github.com/JKRT/OM.jl.git
+curl -fsSL https://raw.githubusercontent.com/JKRT/OM.jl/master/install.sh | sh
+```
+
+`install.sh` clones OMJL into `~/.julia/dev/OM` and develops it into Julia's default
+environment; from a checkout, `julia install.jl` does the same. Nothing is built: the
+C library of OMRuntimeExternalC is an artifact, installed by Pkg.
+
+The compiler packages are also usable on their own: `] add OMFrontend OMBackend`.
+
+!!! note "The OpenModelica registry"
+    The [OpenModelica registry](https://github.com/OpenModelica/OpenModelicaRegistry)
+    holds OMJL's packages too, and the packages of the earlier compiler (Absyn,
+    SCode, DAE, ListUtil, ArrayUtil, OMParser). OMJL does not need it. It can hold
+    a version General does not have yet, which Pkg then installs;
+    `] registry rm OpenModelica` removes it.
+
+## Work in the checkout
+
+For work on OMJL and its packages; to use OMJL, the installation above is enough.
+
+The repository carries the packages as git submodules. `dev/Project.toml`, a member
+of the workspace of `Project.toml`, points `julia --project=.` at them:
+
+```bash
+git clone https://github.com/JKRT/OM.jl.git
 cd OM.jl
+git submodule update --init
+julia install_dev.jl
 ```
 
-If you already cloned without `--recurse-submodules`:
-
-```bash
-git submodule update --init --recursive
-```
-
-## Instantiate
-
-OM.jl depends on packages registered in the General registry **and** in the
-OpenModelica registry, so add both before instantiating. Nothing is built:
-the C library of OMRuntimeExternalC is an artifact, installed by `Pkg.instantiate`.
-
-```bash
-julia --project -e '
-  import Pkg
-  Pkg.Registry.add("General")
-  Pkg.Registry.add(Pkg.RegistrySpec(url="https://github.com/OpenModelica/OpenModelicaRegistry.git"))
-  Pkg.instantiate()
-  Pkg.precompile()'
-```
-
-!!! note "Julia 1.13.0 and 1.13.1: the OpenModelica registry does not update"
-    Their package manager cannot update a registry it added by URL (a shallow
-    clone), so new versions of the OM.jl packages stay invisible. Re-add the
-    registry to get them (fixed in JuliaLang/Pkg.jl#4823, in later 1.13 releases):
-
-    ```julia
-    import Pkg
-    Pkg.Registry.rm("OpenModelica")
-    Pkg.Registry.add(url = "https://github.com/OpenModelica/OpenModelicaRegistry.git")
-    Pkg.update()
-    ```
+`install_dev.jl` runs `Pkg.resolve()`: `Pkg.instantiate()` alone, without a manifest,
+takes the packages from General instead of the submodules.
 
 ## First run
 
@@ -82,7 +76,7 @@ models or backend caches.
 ## Other MSL versions and third-party libraries
 
 `MSL_Version` selects the bundled MSL (3.2.3 or 4.1.0). Other versions and other
-libraries are installed ones (OM.jl's `~/OMJL/libraries`, where `installLibrary` puts a
+libraries are installed ones (OMJL's `~/OMJL/libraries`, where `installLibrary` puts a
 library cloned from its git repository, or OpenModelica's `~/.openmodelica/libraries`),
 loaded and passed by their key:
 

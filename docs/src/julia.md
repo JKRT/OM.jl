@@ -7,7 +7,7 @@ Plots and DifferentialEquations for what comes after the simulation. This page
 shows the Julia way of the usual scripting tasks; [Scripting (`.mos`)](scripting.md)
 covers running OpenModelica scripts.
 
-The examples run in the OM.jl project environment (`julia --project` in the
+The examples run in the OMJL project environment (`julia --project` in the
 repository) and use this model, saved as `LotkaVolterra.mo`:
 
 ```modelica
@@ -42,6 +42,30 @@ using OM
 OM.translate("LotkaVolterra", "LotkaVolterra.mo")
 sol = OM.simulate("LotkaVolterra"; MSL = false, stopTime = 30.0)
 ```
+
+## A model written in Julia
+
+`flatten`, `translate` and `simulate` also take the model as a parsed program in place of a file:
+`Modelica"""..."""` parses its text when the Julia code is loaded (a syntax error is reported then,
+with the Julia file and line).
+
+```julia
+using OM
+using OM: @Modelica_str
+
+decay = Modelica"""
+  model Decay
+    parameter Real k = 2;
+    Real x(start = 1, fixed = true);
+  equation
+    der(x) = -k*x;
+  end Decay;
+  """
+sol = OM.simulate("Decay", decay; stopTime = 1.0)
+```
+
+The libraries loaded in the session (`OM.loadLibrary`, `OM.loadInstalledLibrary`) are used with such a
+program; `MSL = true` and `libraries` take the model as a file.
 
 ## The `.mos` commands in Julia
 
@@ -132,7 +156,7 @@ A violated Modelica `assert` is an `OM.ModelicaAssertionError`, the model's resu
 rather than a failure of the tool; catch it apart when that matters. For the whole
 MSL, with timeouts, worker processes, memory limits and validation against
 reference results, use [OMLibraryTesting.jl](https://github.com/OpenModelica/OMLibraryTesting.jl),
-which publishes OM.jl's coverage this way.
+which publishes OMJL's coverage this way.
 
 ## Less output
 

@@ -38,17 +38,24 @@ module OM
    OMBackendJuliaFormatterExt load with Plots and JuliaFormatter), so OM does, before it. =#
 import Plots
 import JuliaFormatter
+using PrecompileTools: @recompile_invalidations
 import OMBackend
-import OMParser.Absyn
-import OMFrontend.SCode
-import OMFrontend.DAE
-#= Frontend Components =#
-import OMFrontend
+#= OMFrontend's image is compiled without Symbolics and SymbolicUtils, which OMBackend loads before it: their methods
+   of != and convert (on Any) fail the verification of its code at load, and MSL EngineV6's cold run compiled 3.3 s of
+   it again (checkBinaryOperation, evalCref, instComponent, ...). Loaded under @recompile_invalidations, that code is
+   compiled into OM's image. =#
+@recompile_invalidations begin
+  import OpenModelicaParser.Absyn
+  #= Modelica"""...""" (a model written in Julia, parsed when the code is loaded): `using OM: @Modelica_str`. =#
+  import OpenModelicaParser: @Modelica_str
+  import OMFrontend.SCode
+  #= Frontend Components =#
+  import OMFrontend
+end
 #= The packages loaded after OMBackend may define methods that invalidate the code compiled into OMBackend's and
    OMFrontend's images, which every session would then compile again at its first model. Loaded under
    @recompile_invalidations, the invalidated code is compiled again into OM's image. (CSV and DataFrames, 50k
    invalidated method instances through CSV's Durations and DataStrings, are not loaded: exportCSV writes its file.) =#
-using PrecompileTools: @recompile_invalidations
 @recompile_invalidations begin
   #= Use DifferentialEquations s.t solvers can be passed in a sensible way=#
   using DifferentialEquations
@@ -92,12 +99,11 @@ const ObservedFilter = Union{Nothing, Vector{String}, Vector{Regex}}
 """
 The backend modes the `mode` keyword of `translate` and `simulate` takes: `IMTK_MODE` (the default:
 the ModelingToolkit system built and simplified at translate time, its build kept for every
-simulation), `MTK_MODE` (built at each simulate), `DE_MODE` (DifferentialEquations.jl directly,
-pure ODEs).
+simulation), `MTK_MODE` (built at each simulate). A model translated with its arrays kept (`scalarize = false`, the
+default) that arrayPreserveDE takes runs its own DifferentialEquations.jl module, whatever the mode.
 """
 const IMTK_MODE = OMBackend.IMTK_MODE
 @doc (@doc IMTK_MODE) const MTK_MODE = OMBackend.MTK_MODE
-@doc (@doc IMTK_MODE) const DE_MODE = OMBackend.DEMode
 
 """
 The error a simulation throws when a Modelica `assert` of level error fails (its time, message and
@@ -150,7 +156,7 @@ Returns `nothing`.
 """
 function listAvailableModels()
   println("Lists currently compiled modules...")
-  println(OMBackend.availableModels())
+  foreach(println, OMBackend.availableModels())
 end
 
 include("help.jl")
@@ -336,7 +342,7 @@ directory. Returns the path written.
 To view the result in OMEdit, choose `File > Open Result(s) file`.
 """
 function exportCSV(modelName, sol; filePath = nothing)
-  sol.prob.p isa OMBackend.CodeGeneration.ArrayODEGen.ArrayModelParameters &&
+  sol.prob.p isa OMBackend.CodeGeneration.ArrayPreserveDE.ArrayModelParameters &&
     return _exportCSVArrayModel(modelName, sol, filePath)
   local (names::Vector{String}, columns::Vector{AbstractVector}) = _stateColumns(sol)
   local vals::Vector{Pair{String, AbstractVector}} = Pair{String, AbstractVector}[]
@@ -349,7 +355,7 @@ function exportCSV(modelName, sol; filePath = nothing)
     local directFailed::Bool = false
     for v in observed
       local name::String = string(v.lhs)
-      local valVec::Union{Nothing, AbstractVector} = OMBackend.getVariableValues(sol, replace(name, "(t)" => ""))
+      local valVec::Union{Nothing, AbstractVector} = OMBackend.variableValues(sol, replace(name, "(t)" => ""))
       if valVec === nothing
         directFailed = true
         break
@@ -386,7 +392,7 @@ function exportCSV(modelName, sol; filePath = nothing)
 end
 
 """
-exportCSV for a solution of the array path (OMBackend.ArrayODEGen): time, then the states, algebraic and discrete
+exportCSV for a solution of the array path (OMBackend.ArrayPreserveDE): time, then the states, algebraic and discrete
 variables by their Modelica names.
 """
 function _exportCSVArrayModel(modelName, sol, filePath)
@@ -395,7 +401,7 @@ function _exportCSVArrayModel(modelName, sol, filePath)
   local columns::Vector{AbstractVector} = AbstractVector[sol.t]
   for name in Base.invokelatest(() -> vcat(m.STATE_NAMES, m.ALGEBRAIC_NAMES, m.DISCRETE_NAMES))
     push!(names, name)
-    push!(columns, OMBackend.getVariableValues(sol, name))
+    push!(columns, OMBackend.variableValues(sol, name))
   end
   local finalFileName::String = filePath === nothing ? string(replace(modelName, "." => "_"), "_res.csv") : filePath
   return _writeCSV(finalFileName, names, columns)
@@ -474,8 +480,8 @@ function exportCSV(modelName, sols::Vector; filePath = nothing, coalesce = false
     local observed = OMBackend.MTK_getObserved(sol, modelName)
     for v in observed
       local name::String = string(v.lhs)
-      local valVec::Union{Nothing, AbstractVector} = OMBackend.getVariableValues(sol, replace(name, "(t)" => ""))
-      #= one getVariableValues did not find (it warned) is left out =#
+      local valVec::Union{Nothing, AbstractVector} = OMBackend.variableValues(sol, replace(name, "(t)" => ""))
+      #= one variableValues did not find (it warned) is left out =#
       valVec === nothing && continue
       push!(names, name)
       push!(columns, valVec)
@@ -538,16 +544,26 @@ function _resolveLibraries(libraries::Vector{String})::Vector{String}
 end
 
 """
-    flatten(modelName, modelFile; repr=:FM, scalarize=true, MSL=false,
-            MSL_Version=nothing, libraries=String[])
+    ModelicaSource
 
-Flatten a Modelica model from a file. Returns a Tuple of the flattened
-representation and the function cache.
+The Modelica code of a model for `flatten`, `translate` and `simulate`: the path of a file (`String`), or a parsed
+program (`Absyn.Program`), such as one written in Julia with `Modelica\"\"\"...\"\"\"`
+(`using OM: @Modelica_str`).
+"""
+const ModelicaSource = Union{String, Absyn.Program}
+
+"""
+    flatten(modelName, modelFile; scalarize=true, MSL=false,
+            MSL_Version=nothing, libraries=String[])
+    flatten(modelName, program::Absyn.Program; scalarize=true)
+
+Flatten a Modelica model from a file or a parsed program. Returns a Tuple of the flat model and the function cache.
+A program is flattened with the libraries loaded in the session (`loadLibrary`, `loadInstalledLibrary`); `MSL` and
+`libraries` take a file.
 
 # Keyword arguments
-- `repr`: output representation, `:FM` (FlatModel, default) or `:DAE`
 - `scalarize`: scalarize arrays (default `true`; `false` keeps array variables, array
-  equations and for-equations, as omc's `-d=-nfScalarize`; only applies to `:FM`)
+  equations and for-equations, as omc's `-d=-nfScalarize`)
 - `MSL`: load the Modelica Standard Library alongside the model file
 - `MSL_Version`: MSL version string (default: a loaded library with the package Modelica, else
   `DEFAULT_MSL_VERSION`, `"MSL:4.1.0"`; another version than a loaded one is an error)
@@ -556,13 +572,20 @@ representation and the function cache.
 # Examples
 ```julia
 OM.flatten("HelloWorld", "HelloWorld.mo")
-OM.flatten("HelloWorld", "HelloWorld.mo"; repr=:DAE)
 OM.flatten("MyModel", "model.mo"; MSL=true)
 OM.flatten("MyModel", "model.mo"; libraries=["MyLib"])
+
+using OM: @Modelica_str
+OM.flatten("Decay", Modelica\"\"\"
+  model Decay
+    Real x(start = 1);
+  equation
+    der(x) = -x;
+  end Decay;
+  \"\"\")
 ```
 """
 function flatten(modelName::String, modelFile::String;
-                 repr::Symbol = :FM,
                  scalarize::Bool = true,
                  MSL = false,
                  MSL_Version::Union{Nothing, String} = nothing,
@@ -574,15 +597,19 @@ function flatten(modelName::String, modelFile::String;
                                                 MSL = MSL, MSL_Version = _mslVersion(MSL_Version),
                                                 scalarize = scalarize)
   end
-  p = OMFrontend.parseFile(modelFile)
-  scodeProgram = OMFrontend.withLoadedLibraries(OMFrontend.translateToSCode(p))
-  if repr == :DAE
-    return OMFrontend.instantiateSCodeToDAE(modelName, scodeProgram)
-  elseif repr == :FM
-    return OMFrontend.instantiateSCodeToFM(modelName, scodeProgram, scalarize = scalarize)
-  else
-    error("Unknown representation: $repr. Use :FM or :DAE.")
-  end
+  return flatten(modelName, OMFrontend.parseFile(modelFile); scalarize = scalarize)
+end
+
+function flatten(modelName::String, program::Absyn.Program;
+                 scalarize::Bool = true,
+                 MSL::Bool = false,
+                 MSL_Version::Union{Nothing, String} = nothing,
+                 libraries::Vector{String} = String[])::Tuple
+  (MSL || !isempty(libraries)) &&
+    throw(ArgumentError("flatten($(modelName)): MSL and libraries take the model as a file; with a program, " *
+                        "load the library in the session first (loadLibrary, loadInstalledLibrary)"))
+  local scodeProgram::SCode.Program = OMFrontend.withLoadedLibraries(OMFrontend.translateToSCode(program))
+  return OMFrontend.instantiateSCodeToFM(modelName, scodeProgram, scalarize = scalarize)
 end
 
 """
@@ -642,7 +669,7 @@ OM.componentInterface("Modelica.Mechanics.Rotational.Examples.First"; component 
 function componentInterface(modelName::String, modelFile::Union{Nothing, String} = nothing; component::String,
                             MSL::Bool = modelFile === nothing, MSL_Version::Union{Nothing, String} = nothing,
                             libraries::Vector{String} = String[])::NamedTuple
-  local fm::OMFrontend.Frontend.FlatModel = modelFile === nothing ?
+  local fm::OMFrontend.Frontend.FLAT_MODEL = modelFile === nothing ?
     first(flatten(modelName; MSL_Version = MSL_Version, libraries = libraries)) :
     first(flatten(modelName, modelFile; MSL = MSL, MSL_Version = MSL_Version, libraries = libraries))
   return _componentInterface(fm, component)
@@ -666,13 +693,13 @@ _classPath(node::OMFrontend.Frontend.InstNode)::String =
     OMFrontend.Frontend.component(node)); includeRoot = true))
 
 "A source position as a plain named tuple (`fileName`, line and column of its start and end)."
-_sourceSpan(info::MetaModelica.SourceInfo)::NamedTuple =
+_sourceSpan(info::Absyn.SourceInfo)::NamedTuple =
   (fileName = String(info.fileName), lineNumberStart = Int(info.lineNumberStart),
    columnNumberStart = Int(info.columnNumberStart), lineNumberEnd = Int(info.lineNumberEnd),
    columnNumberEnd = Int(info.columnNumberEnd))
 
 "The interface of `component` in the flat model `fm` (`componentInterface`)."
-function _componentInterface(fm::OMFrontend.Frontend.FlatModel, component::String)::NamedTuple
+function _componentInterface(fm::OMFrontend.Frontend.FLAT_MODEL, component::String)::NamedTuple
   local F::Module = OMFrontend.Frontend
   local depth::Int = count(==('.'), component) + 1
   local connectors::Dict{String, Tuple{String, Vector{Tuple{String, Symbol}}}} =
@@ -748,13 +775,14 @@ end
 
 Default for the `scalarize` keyword of `translate` and `simulate`. `false` (the default): the
 flat model keeps its array variables, array equations and for-equations, and the backend
-generates code that keeps the loops (`OMBackend.ARRAY_ODE_GENERATION`): its size does not grow
+generates code that keeps the loops (`OMBackend.ARRAY_PRESERVE_DE_GENERATION`): its size does not grow
 with the arrays, and every parameter can be changed in `resimulate`. A model of index above one
 whose index OMBackend reduces in array form (`OMBACKEND_ARRAY_INDEX_REDUCTION`) keeps its arrays
 through index reduction and is scalarized after it. Another model outside that code generation's
-scope (algebraic loops, Modelica functions, ...) is flattened again with scalarization and
-translated as with `true` (the reason is logged). `true`: the
-frontend scalarizes, as before.
+scope (algebraic loops, Modelica functions, ...) is scalarized by the backend from the same flat
+model (`OMBACKEND_BACKEND_SCALARIZATION`); only where the backend does not take it either is it
+flattened again with scalarization and translated as with `true` (the reason is logged). `true`:
+the frontend scalarizes, as before.
 `flatten` returns the scalarized flat model unless asked otherwise.
 
 ```julia
@@ -830,7 +858,7 @@ recorded them.
 """
 function _reusableTranslation(internalName::String, scalarize::Bool, MSL_Version::Union{Nothing, String},
                               libraries::Vector{String}, settings::TranslationSettings)::Bool
-  (haskey(OMBackend.COMPILED_MODELS_MTK, internalName) || internalName in OMBackend.ARRAY_ODE_MODELS) || return false
+  (haskey(OMBackend.COMPILED_MODELS_MTK, internalName) || internalName in OMBackend.ARRAY_PRESERVE_DE_MODELS) || return false
   get(SCALARIZED_AT_TRANSLATE, internalName, true) == scalarize || return false
   get(SETTINGS_AT_TRANSLATE, internalName, settings) == settings || return false
   local key::Tuple{Union{Nothing, String}, Vector{String}, Vector{String}} = (MSL_Version, libraries, loadedLibraries())
@@ -882,9 +910,9 @@ _withSimulationSettings(f::Function, directRHS::Bool, startTime::Real) =
     simulate(modelName, modelFile; startTime=0.0, stopTime=1.0, MSL=false,
              libraries=String[], solver=OMBackend.defaultSolver(), mode=OMBackend.DEFAULT_BACKEND_MODE[], ...)
 
-Translate and simulate a file-based Modelica model in one step. Equivalent
+Translate and simulate a Modelica model of a file, or of a parsed program (`ModelicaSource`), in one step. Equivalent
 to `translate(modelName, modelFile; ...)` followed by
-`OMBackend.simulateModel(modelName; ...)`. Returns the simulation result.
+`OMBackend.simulate(modelName; ...)`. Returns the simulation result.
 
 # Keyword arguments
 - `startTime`, `stopTime`: simulation time span (default 0.0 to 1.0).
@@ -917,10 +945,10 @@ to `translate(modelName, modelFile; ...)` followed by
 - `overwriteCache`: force re-evaluation of generated code even if the
   model is already compiled (default `false`).
 
-Additional keyword arguments are forwarded to `OMBackend.simulateModel`.
+Additional keyword arguments are forwarded to `OMBackend.simulate`.
 """
 function simulate(modelName::String,
-                  modelFile::String;
+                  modelFile::ModelicaSource;
                   startTime= 0.0,
                   stopTime= 1.0,
                   MSL = false,
@@ -947,17 +975,17 @@ function simulate(modelName::String,
               observedFilter = observedFilter,
               scalarize = scalarize)
     rebuilt = rebuilt && _builtAtTranslate(modelName)
-    OMBackend.simulateModel(modelName;
-                            MODE = mode, tspan = (startTime, stopTime),
-                            solver = solver, overwriteCache = overwriteCache && !rebuilt,
-                            kwargs...)
+    OMBackend.simulate(modelName;
+                       mode = mode, tspan = (startTime, stopTime),
+                       solver = solver, overwriteCache = overwriteCache && !rebuilt,
+                       kwargs...)
   end
 end
 
 #= `overwriteCache` asks for a fresh build. In IMTK mode the translate of the
    same call builds the problem (IMTKGen._buildAndCache), reusing a cached
    build whose generated code is unchanged: forgetting that build first makes
-   the translate's build fresh, and simulateModel then must not build it a
+   the translate's build fresh, and OMBackend.simulate then must not build it a
    second time (MSL EngineV6_analytic: 70 s and 16 GB of allocations, twice).
    A translate that throws leaves no cached build to answer for the model.
    Returns whether the translate is to provide the fresh build. =#
@@ -968,7 +996,7 @@ function _freshBuildAtTranslate!(modelName::String, mode, overwriteCache::Bool):
 end
 
 #= Whether the translate cached a build. The structural / sub-model /
-   flat-model path (and a failed build) caches none: simulateModel's forced
+   flat-model path (and a failed build) caches none: OMBackend.simulate's forced
    rebuild then evaluates the module again, as before. =#
 _builtAtTranslate(modelName::String)::Bool =
   haskey(OMBackend.IMTKGen.BUILT, OMBackend.canonicalName(modelName))
@@ -1059,10 +1087,10 @@ function simulate(modelName::String;
                 scalarize = scalarize)
       rebuilt = rebuilt && _builtAtTranslate(modelName)
     end
-    OMBackend.simulateModel(modelName;
-                            MODE = mode, tspan = (startTime, stopTime),
-                            solver = solver, overwriteCache = overwriteCache && !rebuilt,
-                            kwargs...)
+    OMBackend.simulate(modelName;
+                       mode = mode, tspan = (startTime, stopTime),
+                       solver = solver, overwriteCache = overwriteCache && !rebuilt,
+                       kwargs...)
   end
 end
 
@@ -1142,7 +1170,8 @@ canonicalName(name::AbstractString)::String = OMBackend.canonicalName(name)
 
 The number of event callbacks of the compiled `modelName`: of its build (a problem built for `tspan`
 without one), or of `problem`'s own callbacks (`problem.kwargs[:callback]`), whichever is larger.
-OMBackend's step control of algebraic variables only limits steps: no event.
+Only events count (`OMBackend.isEventCallback`): not the step control of algebraic variables, the assert
+checks or a run's bookkeeping callbacks. 0: the model has no events.
 """
 function eventCount(modelName::String; problem::Union{Nothing, DiffEqBase.AbstractDEProblem} = nothing,
                     tspan::Tuple{Real, Real} = (0.0, 1.0))::Int
@@ -1156,14 +1185,15 @@ end
 "The event callbacks of a callback, a set or a collection of them (eventCount)."
 _eventCount(::Nothing)::Int = 0
 _eventCount(cb::DiffEqBase.CallbackSet)::Int =
-  length(cb.continuous_callbacks) + count(c -> !OMBackend.CodeGeneration.isStepControl(c), cb.discrete_callbacks)
-_eventCount(cb::DiffEqBase.DECallback)::Int = OMBackend.CodeGeneration.isStepControl(cb) ? 0 : 1
+  count(OMBackend.isEventCallback, cb.continuous_callbacks) + count(OMBackend.isEventCallback, cb.discrete_callbacks)
+_eventCount(cb::DiffEqBase.DECallback)::Int = OMBackend.isEventCallback(cb) ? 1 : 0
 _eventCount(cbs::Union{Tuple, AbstractVector})::Int = sum(_eventCount, cbs; init = 0)
 
 """
     translate(modelName, modelFile; MSL=false, libraries=String[], ...)
 
-Translate a Modelica model from a file and load it in memory.
+Translate a Modelica model from a file, or from a parsed program (`ModelicaSource`: `Modelica\"\"\"...\"\"\"`, with
+the libraries loaded in the session; `MSL` and `libraries` take a file), and load it in memory.
 The model can be simulated at a later stage by calling `simulate` with the name of the model.
 
 If `MSL = true` the compiler will use the Modelica Standard Library (MSL) version 4.1.0 by default.
@@ -1204,7 +1234,7 @@ OM.translate("MyModel", "model.mo"; eliminateNonDynamic=false)
 ```
 """
 function translate(modelName::String,
-                   modelFile::String;
+                   modelFile::ModelicaSource;
                    MSL = false,
                    MSL_Version::Union{Nothing, String} = nothing,
                    libraries::Vector{String} = String[],
@@ -1221,7 +1251,9 @@ function translate(modelName::String,
       withDirectRHS(directRHS) do
         #= Arrays kept (the default mode): the model lowered with its arrays (its index reduced in array
            form, OMBACKEND_ARRAY_INDEX_REDUCTION) to the array code, else its scalarized form, else the
-           scalarizing flatten. An explicit MTK or DE mode gets that backend. =#
+           kept arrays scalarized by the backend (OMBACKEND_BACKEND_SCALARIZATION); where none of these takes the
+           model an error (`ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED`), no second flatten. An explicit MTK or DE mode gets
+           that backend. =#
         local keep = !scalarize && mode == OMBackend.IMTK_MODE
         (fm, cache) = flatten(modelName, modelFile;
                               MSL = MSL, MSL_Version = MSL_Version,
@@ -1233,23 +1265,21 @@ function translate(modelName::String,
         _recordLoadedLibraries(modelName)
         if keep
           local keptFunctions = OMFrontend.cacheToFunctionList(cache)
-          local reduced = OMBackend.translateReducedArrays(fm; functionList = keptFunctions, BackendMode = mode,
-                                                           warnMissingStartValues, eliminateNonDynamic, observedFilter,
-                                                           checkSimCode)
+          local reduced = OMBackend.translate(fm; functionList = keptFunctions, mode, scalarize = false,
+                                              warnMissingStartValues, eliminateNonDynamic, observedFilter,
+                                              checkSimCode)
           reduced === nothing || return reduced
-          logScalarizedFallback(fm)
-          (fm, cache) = flatten(modelName, modelFile; MSL = MSL, MSL_Version = MSL_Version,
-                                libraries = libraries, scalarize = true)
+          throw(ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED(OMBackend.canonicalName(fm.name)))
         end
         functionList = OMFrontend.cacheToFunctionList(cache)
         OMBackend.translate(fm;
                             functionList = functionList,
-                            BackendMode = mode,
+                            mode = mode,
                             warnMissingStartValues = warnMissingStartValues,
                             eliminateNonDynamic = eliminateNonDynamic,
                             observedFilter = observedFilter,
                             checkSimCode = checkSimCode,
-                            scalarized = true)
+                            scalarize = true)
       end
     end
   end
@@ -1310,7 +1340,9 @@ function translate(modelName::String;
       withDirectRHS(directRHS) do
         #= Arrays kept (the default mode): the model lowered with its arrays (its index reduced in array
            form, OMBACKEND_ARRAY_INDEX_REDUCTION) to the array code, else its scalarized form, else the
-           scalarizing flatten. An explicit MTK or DE mode gets that backend. =#
+           kept arrays scalarized by the backend (OMBACKEND_BACKEND_SCALARIZATION); where none of these takes the
+           model an error (`ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED`), no second flatten. An explicit MTK or DE mode gets
+           that backend. =#
         local keep = !scalarize && mode == OMBackend.IMTK_MODE
         (fm, cache) = flatten(modelName; MSL_Version = MSL_Version, libraries = libraries,
                               scalarize = !keep)
@@ -1321,51 +1353,57 @@ function translate(modelName::String;
         _recordLoadedLibraries(modelName)
         if keep
           local keptFunctions = OMFrontend.cacheToFunctionList(cache)
-          local reduced = OMBackend.translateReducedArrays(fm; functionList = keptFunctions, BackendMode = mode,
-                                                           warnMissingStartValues, eliminateNonDynamic, observedFilter,
-                                                           checkSimCode)
+          local reduced = OMBackend.translate(fm; functionList = keptFunctions, mode, scalarize = false,
+                                              warnMissingStartValues, eliminateNonDynamic, observedFilter,
+                                              checkSimCode)
           reduced === nothing || return reduced
-          logScalarizedFallback(fm)
-          (fm, cache) = flatten(modelName; MSL_Version = MSL_Version, libraries = libraries, scalarize = true)
+          throw(ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED(OMBackend.canonicalName(fm.name)))
         end
         functionList = OMFrontend.cacheToFunctionList(cache)
         OMBackend.translate(fm;
                             functionList = functionList,
-                            BackendMode = mode,
+                            mode = mode,
                             warnMissingStartValues = warnMissingStartValues,
                             eliminateNonDynamic = eliminateNonDynamic,
                             observedFilter = observedFilter,
                             checkSimCode = checkSimCode,
-                            scalarized = true)
+                            scalarize = true)
       end
     end
   end
 end
 
 """
-    logScalarizedFallback(fm)
+    ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED(model)
 
-The log line of `translate` falling back to the scalarizing flatten for a model it tried with its
-arrays kept, with the reasons the array index reduction and the array code after it gave.
+The error of `translate` for a model translated with its arrays kept (`scalarize = false`, the default) that none of
+the arrays-kept paths takes (the array code, the backend's scalarization): the model and the reasons each path gave
+(`OMBackend.scalarizedFallbackReason`). The model is not flattened a second time with `scalarize = true`: that does
+not work with the omc route (OMCompiler.jl), which flattens once (JKRT 2026-11-15). `scalarize = true` scalarizes it
+in the frontend from the start.
 """
-function logScalarizedFallback(fm::OMFrontend.Frontend.FlatModel)::Nothing
-  local name = OMBackend.canonicalName(fm.name)
-  @info "[translate] $(name): arrays not kept, scalarized in the frontend (fallback): $(OMBackend.scalarizedFallbackReason(name))"
-  return nothing
+struct ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED <: Exception
+  model::String
+  reasons::String
 end
+ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED(model::String) =
+  ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED(model, OMBackend.scalarizedFallbackReason(model))
+Base.showerror(io::IO, e::ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED) =
+  print(io, "ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED: ", e.model, ": array preserving codegen not supported (",
+        e.reasons,
+        "); translate with scalarize = true to scalarize it in the frontend")
 
 """
     writeModelToFile(modelName, modelFile, filePath; MSL=false, MSL_Version=nothing,
-                     mode=OMBackend.DEFAULT_BACKEND_MODE[], keepComments=true, keepBeginBlocks=true)
+                     mode=OMBackend.DEFAULT_BACKEND_MODE[], comments=false) -> String
 
 Translate a file-based Modelica model and write the generated Julia code to
-`filePath` for inspection or debugging. Equivalent to calling `translate`
-followed by `OMBackend.writeModelToFile`.
+`filePath` for inspection or debugging; returns `filePath`. Equivalent to calling `translate`
+followed by `OMBackend.exportModel(filePath, modelName, OMBackend.JuliaSource(; comments))`.
 
 # Keyword arguments
 - `MSL`, `MSL_Version`, `mode`: forwarded to `translate`.
-- `keepComments`: keep `# ...` comments in the emitted code.
-- `keepBeginBlocks`: keep redundant `begin ... end` blocks in the emitted code.
+- `comments`: each line keeps its comment `#= <file>:<line> =#`, where in OMBackend's source it was generated.
 
 # Example
 ```julia
@@ -1376,19 +1414,17 @@ function writeModelToFile(modelName::String, modelFile::String, filePath::String
                           MSL = false,
                           MSL_Version::Union{Nothing, String} = nothing,
                           mode = OMBackend.DEFAULT_BACKEND_MODE[],
-                          keepComments = true,
-                          keepBeginBlocks = true)
+                          comments::Bool = false)::String
   translate(modelName, modelFile; MSL = MSL, MSL_Version = MSL_Version, mode = mode)
-  internalName = OMBackend.canonicalName(modelName)
-  OMBackend.writeModelToFile(internalName, filePath; keepComments = keepComments, keepBeginBlocks = keepBeginBlocks)
+  return OMBackend.exportModel(filePath, modelName, OMBackend.JuliaSource(; comments))
 end
 
 """
     writeModelToFile(modelName, filePath; MSL_Version=nothing,
-                     mode=OMBackend.DEFAULT_BACKEND_MODE[], keepComments=true, keepBeginBlocks=true)
+                     mode=OMBackend.DEFAULT_BACKEND_MODE[], comments=false) -> String
 
 Translate an MSL model by name and write the generated Julia code to
-`filePath`. See `writeModelToFile(modelName, modelFile, filePath; ...)` for
+`filePath`; returns `filePath`. See `writeModelToFile(modelName, modelFile, filePath; ...)` for
 the file-based form.
 
 # Example
@@ -1400,11 +1436,9 @@ OM.writeModelToFile("Modelica.Mechanics.MultiBody.Examples.Elementary.Pendulum",
 function writeModelToFile(modelName::String, filePath::String;
                           MSL_Version::Union{Nothing, String} = nothing,
                           mode = OMBackend.DEFAULT_BACKEND_MODE[],
-                          keepComments = true,
-                          keepBeginBlocks = true)
+                          comments::Bool = false)::String
   translate(modelName; MSL_Version = MSL_Version, mode = mode)
-  internalName = OMBackend.canonicalName(modelName)
-  OMBackend.writeModelToFile(internalName, filePath; keepComments = keepComments, keepBeginBlocks = keepBeginBlocks)
+  return OMBackend.exportModel(filePath, modelName, OMBackend.JuliaSource(; comments))
 end
 
 """
@@ -1423,12 +1457,12 @@ and the underlying error is logged.
 function resimulate(modelName; startTime = 0.0,  stopTime = 1.0, solver = OMBackend.defaultSolver(),
                     mode = OMBackend.DEFAULT_BACKEND_MODE[], parameters::AbstractDict = Dict(), kwargs...)
   try
-    OMBackend.resimulateModel(modelName; tspan = (startTime, stopTime), solver = solver, MODE = mode,
-                              parameters = parameters, kwargs...)
+    OMBackend.resimulate(modelName; tspan = (startTime, stopTime), solver = solver, mode = mode,
+                         parameters = parameters, kwargs...)
   catch e
     @error "Failed to resimulate '$(modelName)'. Make sure the model is compiled by calling 'translate'." exception=(e, catch_backtrace())
     println("Available models are:\n")
-    println(OMBackend.availableModels())
+    foreach(println, OMBackend.availableModels())
   end
 end
 
@@ -1437,12 +1471,12 @@ end
     translateModelFromSCode(modelName, scodeProgram)
 
 Instantiate `modelName` against the supplied SCode `scodeProgram` and return
-the resulting DAE representation together with its function cache as a tuple
-`(dae, cache)`. Useful when an SCode program has already been built (for
-example via `translateToSCode`) and you want to skip parsing.
+the flat model together with its function cache as a tuple `(flatModel, cache)`.
+Useful when an SCode program has already been built (for example via
+`translateToSCode`) and you want to skip parsing.
 """
-function translateModelFromSCode(modelName, scodeProgram::SCode.Program)
-  (dae, cache) = OMFrontend.instantiateSCodeToDAE(modelName, scodeProgram)
+function translateModelFromSCode(modelName::String, scodeProgram::SCode.Program)::Tuple
+  return OMFrontend.instantiateSCodeToFM(modelName, scodeProgram)
 end
 
 """
@@ -1458,15 +1492,17 @@ end
 
 """
     translateToSCode(modelFile) -> SCode.Program
+    translateToSCode(program::Absyn.Program) -> SCode.Program
 
 Parse `modelFile` and convert the resulting Absyn tree to its SCode
-representation. SCode is the intermediate form consumed by the frontend
-instantiation passes.
+representation, or convert a parsed `program` (`Modelica\"\"\"...\"\"\"`). SCode is the intermediate form consumed by
+the frontend instantiation passes.
 """
-function translateToSCode(modelFile::String)
-  p = OMFrontend.parseFile(modelFile)
-  scodeProgram = OMFrontend.translateToSCode(p)
+function translateToSCode(modelFile::String)::SCode.Program
+  return translateToSCode(OMFrontend.parseFile(modelFile))
 end
+
+translateToSCode(program::Absyn.Program)::SCode.Program = OMFrontend.translateToSCode(program)
 
 """
     toString(flatModel) -> String
@@ -1510,14 +1546,14 @@ function exportModelica(modelName::String,
                         scalarize = false)
   local fmStr::String
   try
-    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.NF_SCALARIZE, scalarize)
+    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.FRONTEND_SCALARIZE, scalarize)
     fmAndFuncs = flatten(modelName, file;
                          MSL = MSL, MSL_Version = MSL_Version,
                          libraries = libraries, scalarize = scalarize)
     fmStr = OMFrontend.toFlatModelica(fmAndFuncs,
                                       printBindingTypes = printBindingTypes)
   finally
-    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.NF_SCALARIZE, true)
+    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.FRONTEND_SCALARIZE, true)
   end
   return fmStr
 end
@@ -1538,12 +1574,12 @@ function exportModelica(modelName::String;
                         scalarize = false)
   local fmStr::String
   try
-    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.NF_SCALARIZE, scalarize)
+    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.FRONTEND_SCALARIZE, scalarize)
     fmAndFuncs = flatten(modelName; MSL_Version = MSL_Version)
     fmStr = OMFrontend.toFlatModelica(fmAndFuncs,
                                       printBindingTypes = printBindingTypes)
   finally
-    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.NF_SCALARIZE, true)
+    OMFrontend.Frontend.FlagsUtil.set(OMFrontend.Frontend.Flags.FRONTEND_SCALARIZE, true)
   end
   return fmStr
 end

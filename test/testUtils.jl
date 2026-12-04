@@ -15,12 +15,13 @@ using Logging
 import Plots
 import JuliaFormatter
 import OMBackend
-import OMParser.Absyn
+import OpenModelicaParser.Absyn
 import OMFrontend.SCode
-import OMFrontend.DAE
-import OMParser
+import OpenModelicaParser
 import OMFrontend
 import OM
+#= Modelica"""...""": a test's model written beside its assertions, parsed when the file is loaded. =#
+import OM: @Modelica_str
 
 using DifferentialEquations: ReturnCode, Rodas5P
 import Sundials

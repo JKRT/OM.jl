@@ -9,7 +9,7 @@ series of simulations instead of starting Julia for each (see
 
 ## "Valid versions are 3.2.3 and 4.1.0"
 
-OM.jl bundles the Modelica Standard Library in versions 3.2.3 and 4.1.0. Another
+OMJL bundles the Modelica Standard Library in versions 3.2.3 and 4.1.0. Another
 `MSL_Version` is logged as "Failed loading the Modelica Standard Library. Valid
 versions are 3.2.3 and 4.1.0" and then fails with `KeyError: key "MSL_4_0_0" not
 found`. Pass one of the two:
@@ -96,4 +96,4 @@ See [Less output](julia.md#Less-output).
 
 [Open an issue](https://github.com/JKRT/OM.jl/issues) with the model (or the
 smallest model that shows the problem), the call, the full error, and the versions
-(`] status` in the OM.jl environment, `versioninfo()`).
+(`] status` in the OMJL environment, `versioninfo()`).

@@ -28,7 +28,7 @@ end if;
 
 When the breaker opens, the branch goes away. The part of the tree it split off gets a root of its own (G2's `port.omegaRef = omega` in System4). When the breaker closes again, the parts rejoin under one root. In standard Modelica the graph is static.
 
-## How OM.jl implements it
+## How OMJL implements it
 
 The frontend (OMFrontend `NFOCConnectionGraph.resolveModes`) resolves the graph once per *mode*. A mode is a combination of the conditional branches being present or absent: at most 8 branches, and modes with the same equations share one branch. Per mode it:
 

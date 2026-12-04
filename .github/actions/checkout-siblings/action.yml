@@ -1,6 +1,6 @@
-name: Check out OM.jl sibling packages
+name: Check out OMJL sibling packages
 description: >
-  Clone OM.jl and its sibling packages (ImmutableList.jl, MetaModelica.jl, ..., OMParser.jl) at
+  Clone OMJL and its sibling packages (ImmutableList.jl, MetaModelica.jl, ..., OpenModelicaParser.jl) at
   the branch matching the change under test: for a pull request from a feature
   branch that branch (in the author's fork or upstream), else the PR base
   branch, else master; for a push the branch of the pull request it was merged
@@ -13,7 +13,7 @@ inputs:
     default: "."
   packages:
     description: >
-      Space-separated package names without .jl ("OM" is OM.jl itself), or
+      Space-separated package names without .jl ("OM" is OMJL itself), or
       "all" for every sibling package (not OM)
     required: false
     default: all
@@ -22,7 +22,7 @@ inputs:
     required: false
     default: ""
   om-repository:
-    description: Repository of OM.jl
+    description: Repository of OMJL
     required: false
     default: JKRT/OM.jl
   siblings-owner:
@@ -32,9 +32,16 @@ inputs:
   line:
     description: >
       Line to test against (e.g. 1.13) instead of the PR base branch or the
-      pushed branch; for a package that has one branch for all lines (OMParser)
+      pushed branch; for a package that has one branch for all lines (OpenModelicaParser)
     required: false
     default: ""
+  matching-only:
+    description: >
+      "true": clone a package only from the change's own branch (PR head or the
+      merged PR's branch), else skip it (OMJL's own CI takes it from the
+      General registry)
+    required: false
+    default: "false"
   token:
     description: Token to look up the pull request a pushed commit was merged from
     required: false
@@ -76,8 +83,9 @@ runs:
         DEST: ${{ inputs.path }}
         PACKAGES: ${{ inputs.packages }}
         EXCLUDE: ${{ inputs.exclude }}
+        MATCHING_ONLY: ${{ inputs.matching-only == 'true' && '1' || '' }}
       run: |
-        all="ImmutableList MetaModelica OMBackend OMFrontend OMLibraryTesting OMParser OMRuntimeExternalC"
+        all="ImmutableList MetaModelica OMBackend OMFrontend OMLibraryTesting OpenModelicaParser OMRuntimeExternalC"
         [ "$PACKAGES" = all ] && PACKAGES=$all
         selected=()
         for p in $PACKAGES; do
