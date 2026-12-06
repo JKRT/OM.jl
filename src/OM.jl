@@ -97,13 +97,13 @@ or the names (`String`s) or patterns (`Regex`es) of the observed variables to ke
 const ObservedFilter = Union{Nothing, Vector{String}, Vector{Regex}}
 
 """
-The backend modes the `mode` keyword of `translate` and `simulate` takes: `IMTK_MODE` (the default:
-the ModelingToolkit system built and simplified at translate time, its build kept for every
-simulation), `MTK_MODE` (built at each simulate). A model translated with its arrays kept (`scalarize = false`, the
-default) that arrayPreserveDE takes runs its own DifferentialEquations.jl module, whatever the mode.
+The backend mode the `mode` keyword of `translate` and `simulate` takes, the one mode: the ModelingToolkit system
+built and simplified at translate time, its build kept for every simulation. A model translated with its arrays kept
+(`scalarize = false`, the default) that arrayPreserveDE takes runs its own DifferentialEquations.jl module.
 """
+const MTK_MODE = OMBackend.MTK_MODE
+"Deprecated: the same as `MTK_MODE`, the one mode."
 const IMTK_MODE = OMBackend.IMTK_MODE
-@doc (@doc IMTK_MODE) const MTK_MODE = OMBackend.MTK_MODE
 
 """
 The error a simulation throws when a Modelica `assert` of level error fails (its time, message and
@@ -922,7 +922,7 @@ to `translate(modelName, modelFile; ...)` followed by
 - `libraries`: cache keys or file/directory paths for user libraries (see
   `loadLibrary` / `loadPackage` / `loadInstalledLibrary`).
 - `solver`: ODE solver (default `OMBackend.defaultSolver()`: Rodas5P with finite-difference Jacobians).
-- `mode`: backend mode (default `IMTK_MODE`).
+- `mode`: backend mode (default `MTK_MODE`, the one mode).
 - `warnMissingStartValues`: override missing-start-value warnings.
 - `eliminateNonDynamic`: elimination of non-dynamic variables before
   MTK code generation, reducing ODEProblem compilation time. Accepts:
@@ -982,7 +982,7 @@ function simulate(modelName::String,
   end
 end
 
-#= `overwriteCache` asks for a fresh build. In IMTK mode the translate of the
+#= `overwriteCache` asks for a fresh build. The translate of the
    same call builds the problem (IMTKGen._buildAndCache), reusing a cached
    build whose generated code is unchanged: forgetting that build first makes
    the translate's build fresh, and OMBackend.simulate then must not build it a
@@ -990,7 +990,7 @@ end
    A translate that throws leaves no cached build to answer for the model.
    Returns whether the translate is to provide the fresh build. =#
 function _freshBuildAtTranslate!(modelName::String, mode, overwriteCache::Bool)::Bool
-  (overwriteCache && mode == OMBackend.IMTK_MODE) || return false
+  overwriteCache || return false
   OMBackend.IMTKGen.forgetBuild(OMBackend.canonicalName(modelName))
   return true
 end
@@ -1015,7 +1015,7 @@ Defaults to `MSL=true`.
   (`loadInstalledLibrary`, `loadLibrary`, `loadPackage`) or file/directory paths.
   The libraries an installed library uses come along with its key.
 - `solver`: ODE solver (default `OMBackend.defaultSolver()`: Rodas5P with finite-difference Jacobians)
-- `mode`: backend mode (default `IMTK_MODE`)
+- `mode`: backend mode (default `MTK_MODE`, the one mode)
 - `warnMissingStartValues`: override missing-start-value warnings
 - `eliminateNonDynamic`: elimination of non-dynamic variables before
   MTK code generation, reducing ODEProblem compilation time. Accepts:
@@ -1152,7 +1152,7 @@ isTunable(modelName::String, names::AbstractVector{<:Union{AbstractString, Symbo
 The parameter vector the simulations of the compiled `modelName` start from. A solution's problem
 (`sol.prob.p`) carries the values its event callbacks left, so a problem solved again starts from
 this one (`remake(sol.prob; p = OM.pristineParameters(name))`). `nothing` without a compiled build
-(the default mode, `IMTK_MODE`, keeps one from `translate`).
+(`translate` keeps one).
 """
 pristineParameters(modelName::String)::Union{Nothing, Vector} = OMBackend.pristineParameters(modelName)
 
@@ -1207,7 +1207,7 @@ The bundled versions are `MSL:4.1.0` and `MSL:3.2.3`.
 - `libraries::Vector{String} = String[]`: cache keys or file paths for user
   libraries to load alongside the model. Load libraries first with
   `OM.loadLibrary` or pass `.mo` file paths directly.
-- `mode`: backend mode (default `IMTK_MODE`).
+- `mode`: backend mode (default `MTK_MODE`, the one mode).
 - `tunableParameters::Vector{String} = String[]`: parameters kept as parameters of the compiled
   model instead of being folded into its equations (`["body.m", "k"]`; an array as a whole), so
   `simulate(...; parameters)` can set them without translating again; `isTunable`,
@@ -1252,9 +1252,8 @@ function translate(modelName::String,
         #= Arrays kept (the default mode): the model lowered with its arrays (its index reduced in array
            form, OMBACKEND_ARRAY_INDEX_REDUCTION) to the array code, else its scalarized form, else the
            kept arrays scalarized by the backend (OMBACKEND_BACKEND_SCALARIZATION); where none of these takes the
-           model an error (`ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED`), no second flatten. An explicit MTK or DE mode gets
-           that backend. =#
-        local keep = !scalarize && mode == OMBackend.IMTK_MODE
+           model an error (`ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED`), no second flatten. =#
+        local keep = !scalarize
         (fm, cache) = flatten(modelName, modelFile;
                               MSL = MSL, MSL_Version = MSL_Version,
                               libraries = libraries,
@@ -1297,7 +1296,7 @@ Translate a model by name, an MSL model or one of `libraries`, and load it in me
 - `libraries`: the libraries the model is in, instead of the MSL: cache keys
   (`loadInstalledLibrary`, `loadLibrary`, `loadPackage`) or file/directory paths.
   The libraries an installed library uses come along with its key.
-- `mode`: backend mode (default `IMTK_MODE`).
+- `mode`: backend mode (default `MTK_MODE`, the one mode).
 - `tunableParameters::Vector{String} = String[]`: parameters kept as parameters of the compiled
   model instead of being folded into its equations (`["body.m", "k"]`; an array as a whole), so
   `simulate(...; parameters)` can set them without translating again; `isTunable`,
@@ -1341,9 +1340,8 @@ function translate(modelName::String;
         #= Arrays kept (the default mode): the model lowered with its arrays (its index reduced in array
            form, OMBACKEND_ARRAY_INDEX_REDUCTION) to the array code, else its scalarized form, else the
            kept arrays scalarized by the backend (OMBACKEND_BACKEND_SCALARIZATION); where none of these takes the
-           model an error (`ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED`), no second flatten. An explicit MTK or DE mode gets
-           that backend. =#
-        local keep = !scalarize && mode == OMBackend.IMTK_MODE
+           model an error (`ARRAY_PRESERVING_CODEGEN_NOT_SUPPORTED`), no second flatten. =#
+        local keep = !scalarize
         (fm, cache) = flatten(modelName; MSL_Version = MSL_Version, libraries = libraries,
                               scalarize = !keep)
         SCALARIZED_AT_TRANSLATE[OMBackend.canonicalName(modelName)] = scalarize

@@ -528,7 +528,7 @@ const _SUCCESS = OMBackend.DifferentialEquations.ReturnCode.Success
           local sol = OM.simulate("Modelica.ComplexBlocks.Examples.ShowTransferFunction";
                                   MSL_Version = "MSL:3.2.3",
                                   stopTime = 1.0,
-                                  mode = OMBackend.MTK_MODE,
+                                  scalarize = true,
                                   observedFilter = ["^transferFunction_y", "^logFrequencySweep_y"])
           if sol.retcode == OMBackend.DifferentialEquations.ReturnCode.Success
             local mtk = OMBackend.Runtime.ModelingToolkit
