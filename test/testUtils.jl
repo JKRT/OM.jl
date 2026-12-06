@@ -120,7 +120,7 @@ function runModelMTK(model,
               stopTime = last(timeSpan),
               MSL = MSL,
               MSL_Version = MSL_Version,
-              mode = OMBackend.MTK_MODE,
+              scalarize = true,
               solver = solver, kwargs...)
 end
 

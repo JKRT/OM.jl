@@ -995,11 +995,11 @@ function _freshBuildAtTranslate!(modelName::String, mode, overwriteCache::Bool):
   return true
 end
 
-#= Whether the translate cached a build. The structural / sub-model /
-   flat-model path (and a failed build) caches none: OMBackend.simulate's forced
-   rebuild then evaluates the module again, as before. =#
+#= Whether the translate built the model: a cached build, or a failed build (its error is the simulate's; no second
+   build). The structural / sub-model path builds none: OMBackend.simulate's forced rebuild evaluates its module again. =#
 _builtAtTranslate(modelName::String)::Bool =
-  haskey(OMBackend.IMTKGen.BUILT, OMBackend.canonicalName(modelName))
+  haskey(OMBackend.IMTKGen.BUILT, OMBackend.canonicalName(modelName)) ||
+  haskey(OMBackend.IMTKGen.BUILD_ERRORS, OMBackend.canonicalName(modelName))
 
 """
     simulate(modelName; MSL_Version=nothing, startTime=0.0, stopTime=1.0, ...)

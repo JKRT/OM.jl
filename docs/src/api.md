@@ -21,6 +21,7 @@ OM.isTunable
 OM.pristineParameters
 OM.eventCount
 OM.canonicalName
+OM.MTK_MODE
 OM.IMTK_MODE
 ```
 
