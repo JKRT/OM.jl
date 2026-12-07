@@ -231,7 +231,7 @@ PrecompileTools.@compile_workload begin
     end
   end
 
-  # MTK mode (the one mode). Translate only: generated model-module eval is
+  # MTK mode (scalar models). Translate only: generated model-module eval is
   # invalid during package image generation, and the build's Core.eval is
   # skipped under precompile (see generateIMTKCode), so this warms the
   # code generation without the in-backend build+solve.

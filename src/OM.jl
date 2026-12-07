@@ -102,7 +102,7 @@ built and simplified at translate time, its build kept for every simulation. A m
 (`scalarize = false`, the default) that arrayPreserveDE takes runs its own DifferentialEquations.jl module.
 """
 const MTK_MODE = OMBackend.MTK_MODE
-"Deprecated: the same as `MTK_MODE`, the one mode."
+"Deprecated: the same as `MTK_MODE`."
 const IMTK_MODE = OMBackend.IMTK_MODE
 
 """
@@ -922,7 +922,7 @@ to `translate(modelName, modelFile; ...)` followed by
 - `libraries`: cache keys or file/directory paths for user libraries (see
   `loadLibrary` / `loadPackage` / `loadInstalledLibrary`).
 - `solver`: ODE solver (default `OMBackend.defaultSolver()`: Rodas5P with finite-difference Jacobians).
-- `mode`: backend mode (default `MTK_MODE`, the one mode).
+- `mode`: backend mode for scalar models (default `MTK_MODE`, the only one). Arrays-kept models run their own code.
 - `warnMissingStartValues`: override missing-start-value warnings.
 - `eliminateNonDynamic`: elimination of non-dynamic variables before
   MTK code generation, reducing ODEProblem compilation time. Accepts:
@@ -1015,7 +1015,7 @@ Defaults to `MSL=true`.
   (`loadInstalledLibrary`, `loadLibrary`, `loadPackage`) or file/directory paths.
   The libraries an installed library uses come along with its key.
 - `solver`: ODE solver (default `OMBackend.defaultSolver()`: Rodas5P with finite-difference Jacobians)
-- `mode`: backend mode (default `MTK_MODE`, the one mode)
+- `mode`: backend mode for scalar models (default `MTK_MODE`, the only one). Arrays-kept models run their own code
 - `warnMissingStartValues`: override missing-start-value warnings
 - `eliminateNonDynamic`: elimination of non-dynamic variables before
   MTK code generation, reducing ODEProblem compilation time. Accepts:
@@ -1207,7 +1207,7 @@ The bundled versions are `MSL:4.1.0` and `MSL:3.2.3`.
 - `libraries::Vector{String} = String[]`: cache keys or file paths for user
   libraries to load alongside the model. Load libraries first with
   `OM.loadLibrary` or pass `.mo` file paths directly.
-- `mode`: backend mode (default `MTK_MODE`, the one mode).
+- `mode`: backend mode for scalar models (default `MTK_MODE`, the only one). Arrays-kept models run their own code.
 - `tunableParameters::Vector{String} = String[]`: parameters kept as parameters of the compiled
   model instead of being folded into its equations (`["body.m", "k"]`; an array as a whole), so
   `simulate(...; parameters)` can set them without translating again; `isTunable`,
@@ -1296,7 +1296,7 @@ Translate a model by name, an MSL model or one of `libraries`, and load it in me
 - `libraries`: the libraries the model is in, instead of the MSL: cache keys
   (`loadInstalledLibrary`, `loadLibrary`, `loadPackage`) or file/directory paths.
   The libraries an installed library uses come along with its key.
-- `mode`: backend mode (default `MTK_MODE`, the one mode).
+- `mode`: backend mode for scalar models (default `MTK_MODE`, the only one). Arrays-kept models run their own code.
 - `tunableParameters::Vector{String} = String[]`: parameters kept as parameters of the compiled
   model instead of being folded into its equations (`["body.m", "k"]`; an array as a whole), so
   `simulate(...; parameters)` can set them without translating again; `isTunable`,
