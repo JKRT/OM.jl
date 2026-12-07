@@ -560,14 +560,16 @@ const IEQ_MSL_MODELS = [
       local s25 = OM.simulate("InitialEquationTests.IEQ25_TupleParameters", file; stopTime = 1.0)
       @test s25(1.0; idxs = :x) ≈ 48.0 rtol = 1e-6
       #= t0 = time could not be evaluated at the build and t0 kept its start (0.6)
-         for any start time: the ModelingToolkit path computes it for 0 and refuses
-         another start time; the array path solves it at the start time. =#
+         for any start time: the ModelingToolkit path computes it at the start it generates for
+         (OMBackend 2.0.2; for 0 and refused another start before); the array path solves it at
+         the start time. =#
       local s26 = OM.simulate("InitialEquationTests.IEQ26_ParameterFromTime", file; stopTime = 1.0)
       @test s26(0.9; idxs = :n) == 3   # samples at 0.25, 0.5, 0.75
-      local s26b = OM.simulate("InitialEquationTests.IEQ26_ParameterFromTime", file; startTime = 0.1, stopTime = 1.0)
-      @test [s26b(t; idxs = :n) for t in (0.3, 0.5, 0.7, 0.9)] == [0, 1, 2, 3]   # at 0.35, 0.6, 0.85
-      @test_throws OMBackend.UnsupportedLowering OM.simulate("InitialEquationTests.IEQ26_ParameterFromTime", file;
-                                                             startTime = 0.1, stopTime = 1.0, scalarize = true)
+      for scalarize in (true, false)
+        local s26b = OM.simulate("InitialEquationTests.IEQ26_ParameterFromTime", file; startTime = 0.1, stopTime = 1.0,
+                                 scalarize = scalarize)
+        @test [s26b(t; idxs = :n) for t in (0.3, 0.5, 0.7, 0.9)] == [0, 1, 2, 3]   # at 0.35, 0.6, 0.85
+      end
       #= Parameter targets of the initial algorithm were never set (k stayed 0).
          OpenModelica: k = 20, x(1) = 20. =#
       local s27 = OM.simulate("InitialEquationTests.IEQ27_ParameterFromInitialAlgorithm", file; stopTime = 1.0)
@@ -595,10 +597,12 @@ const IEQ_MSL_MODELS = [
          refused (OpenModelica: t1 = 0.1). =#
       local s32 = OM.simulate("InitialEquationTests.IEQ32_InitialAlgorithmReadsTime", file; startTime = 0.1, stopTime = 1.0)
       @test s32(1.0; idxs = :x) ≈ 0.9 rtol = 1e-6
-      @test_throws OMBackend.UnsupportedLowering OM.simulate("InitialEquationTests.IEQ33_TimeOfStart", file;
-                                                             startTime = 0.1, stopTime = 1.0, scalarize = true)
-      #= the array path runs the initial algorithm at the start time =#
-      @test OM.simulate("InitialEquationTests.IEQ33_TimeOfStart", file; startTime = 0.1, stopTime = 1.0)(1.0; idxs = :t1) ≈ 0.1
+      #= both paths run the initial algorithm at the start time (the MTK path refused it before
+         OMBackend 2.0.2) =#
+      for scalarize in (true, false)
+        @test OM.simulate("InitialEquationTests.IEQ33_TimeOfStart", file; startTime = 0.1, stopTime = 1.0,
+                          scalarize = scalarize)(1.0; idxs = :t1) ≈ 0.1
+      end
       #= Neither parameter can be solved alone at the build: the initialization
          solves both (OpenModelica: p = 2, x(1) = 2). =#
       local s34 = OM.simulate("InitialEquationTests.IEQ34_CoupledParameters", file; stopTime = 1.0)

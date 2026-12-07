@@ -46,7 +46,6 @@ const HELP_SECTIONS = [
     "OM.runScript(\"script.mos\")" => "an OpenModelica .mos script",
   ],
   "Settings and debugging" => [
-    "...; mode = OM.MTK_MODE" => "backend: IMTK_MODE (default), MTK, DE",
     "OM.DEFAULT_MSL_VERSION" => "the MSL without MSL_Version or a loaded one: 4.1.0",
     "OM.clearCaches!()" => "forget compiled models and caches",
     "OM.setDebug(frontend = true, backend = true)" => "debug logging; setDebug() ends it",

@@ -525,11 +525,13 @@ _continuousCallbacks(sol) = (c = get(sol.prob.kwargs, :callback, nothing); c ===
        (an ArgumentError). MLS: 0, 0.3, 0.6, 0.9 (OpenModelica fires none). =#
     @test _eventSim("SampleNegativeRounding"; stopTime = 1.0)(0.95; idxs = :n) ≈ 4
     #= The MTK path counted the ticks from the start time (sample(0, 0.25) from 0.1 ticked
-       at 0.1, 0.35): refused there. The array path: OpenModelica's 0.25, 0.5, 0.75, 1. =#
-    @test_throws OMBackend.UnsupportedLowering OM.simulate("EventSemantics.StartTimeSample", EVENT_FILE;
-                                                           startTime = 0.1, stopTime = 1.0, scalarize = true)
-    local fromStart = OM.simulate("EventSemantics.StartTimeSample", EVENT_FILE; startTime = 0.1, stopTime = 1.0)
-    @test [fromStart(t; idxs = :n) for t in (0.3, 0.55, 0.8)] == [1, 2, 3] && last(fromStart[:n]) == 4
+       at 0.1, 0.35) and refused another start; it counts them from the start it generates for
+       (OMBackend 2.0.2). Both paths: OpenModelica's 0.25, 0.5, 0.75, 1. =#
+    for scalarize in (true, false)
+      local fromStart = OM.simulate("EventSemantics.StartTimeSample", EVENT_FILE; startTime = 0.1, stopTime = 1.0,
+                                    scalarize = scalarize)
+      @test [fromStart(t; idxs = :n) for t in (0.3, 0.55, 0.8)] == [1, 2, 3] && last(fromStart[:n]) == 4
+    end
     #= The tick at the stop time (PeriodicCallback skips the final time). =#
     @test last(_eventSim("SampleAtStopTime"; stopTime = 1.0)[:n]) == 5
     #= pre() in a periodic body read the value an earlier statement set (k = 20). =#

@@ -153,13 +153,12 @@ const SII = OMBackend.Runtime.ModelingToolkit.SymbolicIndexingInterface
   @test !OMBackend.isTunable("TunableParameters.StartParameter", ["k"])
   @test_throws ArgumentError OM.simulate("TunableParameters.StartParameter"; MSL = false, stopTime = 1.0,
                                          parameters = Dict("k" => 1.0), scalarize = true)
-  #= A translate in MTK mode forgets the IMTK build: no stale parameters. =#
+  #= translated scalarized again without them: the build of the translate with them does not answer =#
   OMBackend.withTunableParameters(["k"]) do
-    OM.translate("TunableParameters.StartParameter", mo)
+    OM.translate("TunableParameters.StartParameter", mo; scalarize = true)
   end
-  @test OMBackend.pristineParameters("TunableParameters.StartParameter") !== nothing
-  OM.translate("TunableParameters.StartParameter", mo; mode = OMBackend.MTK_MODE)
-  @test OMBackend.pristineParameters("TunableParameters.StartParameter") === nothing
+  @test OMBackend.isTunable("TunableParameters.StartParameter", ["k"])
+  OM.translate("TunableParameters.StartParameter", mo; scalarize = true)
   @test !OMBackend.isTunable("TunableParameters.StartParameter", ["k"])
 
   #= The initialization for the run's values (OpenModelica's -override, a
@@ -286,5 +285,5 @@ end
   OM.translate("TunableParameters.Switched", mo)
   @test OM.eventCount("TunableParameters.Switched") >= 1
   @test OM.canonicalName("body.m") == "body_m" && OM.canonicalName("der(a.b)") == "der(a_b)"
-  @test OM.IMTK_MODE === OMBackend.IMTK_MODE && OM.MTK_MODE === OMBackend.MTK_MODE
+  @test OM.MTK_MODE === OMBackend.MTK_MODE && OM.IMTK_MODE === OM.MTK_MODE
 end
