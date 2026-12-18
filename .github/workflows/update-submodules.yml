@@ -13,6 +13,9 @@ permissions:
 
 jobs:
   update:
+    # In JKRT/OM.jl only. A copy of this repository (OpenModelica/OM.jl) that ran the job too committed its own
+    # pins every night: the two masters diverged by a commit each a night and every sync conflicted on the pins.
+    if: github.repository == 'JKRT/OM.jl'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
