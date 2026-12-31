@@ -71,8 +71,10 @@
     @test value("RationalClocks", "y", 0.013) ≈ 0.022 atol = 1e-9
     @test value("ClockedState", "z", 0.95) ≈ 4.5 atol = 1e-9
     @test [value("ClockedBoolean", "y", t) for t in (0.28, 0.35)] ≈ [0.0, 1.0] atol = 1e-9
-    #= ticks at 0.8 only (located within the solver's tolerance), not where u < 0.5 or u > 0.8 becomes false =#
-    @test [value("EventCondition", "y", t) for t in (0.6, 0.9)] ≈ [0.0, 1.8] atol = 1e-6
+    #= ticks at 0 and at 0.8 (located within the solver's tolerance), not where u < 0.5 becomes false: the condition is
+       true from the start, so edge(pre(condition)) (MLS 3.7, 16.3) becomes true in the event iteration after the
+       initialization; see modelica/ModelicaSpecification#2195 =#
+    @test [value("EventCondition", "y", t) for t in (0.6, 0.9)] ≈ [1.0, 1.8] atol = 1e-6
     #= ticks where sin(10t) rises above 0.5: interval() is startInterval, then 2π/10 =#
     @test [value("EventInterval", "y", t) for t in (0.3, 0.9)] ≈ [0.2, 2π / 10] atol = 1e-6
     #= events where sin(20t) rises above 0.5 (t = π/120 + kπ/10): ticks at the first and the third
